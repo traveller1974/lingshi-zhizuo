@@ -1,0 +1,294 @@
+/* 字宙 · Glyphverse — 界面样式（无外部依赖） */
+:root {
+  --bg: #04060e;
+  --panel: rgba(10, 14, 28, 0.86);
+  --line: rgba(245, 201, 107, 0.22);
+  --gold: #f5c96b;
+  --gold-dim: rgba(245, 201, 107, 0.65);
+  --ink: #cfd6e4;
+  --ink-dim: #7d879e;
+  --cyan: #7ee8fa;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#view {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: none; /* 双指缩放由应用接管，禁用浏览器手势 */
+}
+
+/* ---------------- 左侧控制台 ---------------- */
+
+#panel {
+  position: fixed;
+  left: 16px; top: 16px;
+  width: 268px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 16px 16px 12px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  user-select: none;
+  z-index: 20;
+}
+
+#panel header h1 {
+  font-size: 26px;
+  letter-spacing: 10px;
+  color: var(--gold);
+  font-weight: 600;
+  text-shadow: 0 0 24px rgba(245, 201, 107, 0.35);
+}
+#panel header .en {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--ink-dim);
+  margin-top: 2px;
+  font-weight: 400;
+}
+#uid {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--cyan);
+  opacity: 0.85;
+  letter-spacing: 1px;
+}
+
+.row { display: flex; gap: 8px; margin-top: 12px; }
+.input-row input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 8px 10px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.input-row input:focus { border-color: var(--gold-dim); }
+.input-row input::placeholder { color: var(--ink-dim); }
+
+button {
+  background: rgba(245, 201, 107, 0.12);
+  color: var(--gold);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, transform 0.05s;
+  white-space: nowrap;
+}
+button:hover { background: rgba(245, 201, 107, 0.22); }
+button:active { transform: scale(0.97); }
+button.warn { color: #ff8f8f; border-color: rgba(255, 120, 120, 0.3); background: rgba(255, 100, 100, 0.08); }
+button.warn:hover { background: rgba(255, 100, 100, 0.16); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip { padding: 5px 9px; font-size: 12px; border-radius: 999px; }
+
+.btns button { flex: 1; padding: 7px 4px; font-size: 12px; }
+
+.slider {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px;
+  font-size: 12px; color: var(--ink-dim);
+}
+.slider span { width: 56px; flex: none; }
+.slider b { width: 38px; flex: none; text-align: right; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.slider input[type="range"] {
+  flex: 1; accent-color: var(--gold); height: 3px; cursor: pointer;
+}
+
+.toggles { display: flex; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--ink-dim); }
+.toggles label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.toggles input { accent-color: var(--gold); cursor: pointer; }
+
+.help {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--ink-dim);
+}
+
+/* ---------------- HUD ---------------- */
+
+#hud {
+  position: fixed;
+  right: 16px; top: 16px;
+  text-align: right;
+  z-index: 15;
+  user-select: none;
+  pointer-events: none;
+}
+.hrow {
+  font-size: 12px;
+  color: var(--ink-dim);
+  margin-bottom: 4px;
+  display: flex; gap: 10px; justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.hrow b { color: var(--ink); font-weight: 500; min-width: 30px; }
+.hrow.big span {
+  font-size: 15px; color: var(--gold);
+  text-shadow: 0 0 18px rgba(245, 201, 107, 0.3);
+}
+.hrow.dim b { color: var(--ink-dim); }
+.hrow.sel { color: var(--cyan); min-height: 16px; font-size: 12px; }
+
+#hint {
+  position: fixed;
+  bottom: 18px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: var(--ink-dim);
+  background: rgba(10, 14, 28, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 7px 16px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  z-index: 15;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+#toast {
+  position: fixed;
+  bottom: 58px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: rgba(16, 22, 40, 0.92);
+  border: 1px solid var(--line);
+  color: var(--gold);
+  padding: 8px 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 40;
+  pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---------------- 入场页 ---------------- */
+
+#intro {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(20, 28, 56, 0.92), rgba(4, 6, 14, 0.97) 70%);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+  transition: opacity 0.7s;
+}
+#intro.gone { opacity: 0; pointer-events: none; }
+.intro-box { text-align: center; max-width: 560px; padding: 24px; }
+.intro-kicker { font-size: 11px; letter-spacing: 6px; color: var(--ink-dim); }
+.intro-title {
+  font-size: 84px;
+  color: var(--gold);
+  letter-spacing: 30px;
+  text-indent: 30px;
+  margin: 18px 0 4px;
+  font-weight: 600;
+  text-shadow: 0 0 60px rgba(245, 201, 107, 0.45), 0 0 12px rgba(245, 201, 107, 0.3);
+}
+.intro-sub { font-size: 13px; letter-spacing: 8px; color: var(--ink-dim); }
+.intro-slogan { margin-top: 26px; font-size: 20px; color: var(--ink); letter-spacing: 3px; }
+.intro-desc { margin-top: 14px; font-size: 14px; line-height: 2; color: var(--ink-dim); }
+.intro-desc strong { color: var(--cyan); font-weight: 500; }
+#enterBtn {
+  margin-top: 30px;
+  font-size: 17px;
+  letter-spacing: 8px;
+  text-indent: 8px;
+  padding: 12px 46px;
+  border-radius: 999px;
+  background: rgba(245, 201, 107, 0.14);
+  border: 1px solid var(--gold-dim);
+}
+#enterBtn:hover { background: rgba(245, 201, 107, 0.26); box-shadow: 0 0 40px rgba(245, 201, 107, 0.2); }
+.intro-tips { margin-top: 22px; font-size: 12px; color: var(--ink-dim); letter-spacing: 1px; }
+
+/* ---------------- 命运卡弹窗 ---------------- */
+
+#modal {
+  position: fixed; inset: 0;
+  background: rgba(2, 3, 8, 0.78);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 60;
+  backdrop-filter: blur(6px);
+}
+#modal.hidden { display: none; }
+.modal-box { text-align: center; }
+#fateCard {
+  width: min(66vh, 380px);
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(245, 201, 107, 0.25);
+}
+.modal-actions { margin-top: 14px; display: flex; gap: 10px; justify-content: center; }
+.modal-actions button { padding: 9px 22px; }
+
+/* ---------------- 小屏适配 ---------------- */
+
+@media (max-width: 760px) {
+  #panel { width: calc(100vw - 24px); left: 12px; top: 12px; max-height: 46vh; overflow-y: auto; }
+  #hud { top: auto; bottom: 64px; right: 12px; }
+  #hint { display: none; }
+  .intro-title { font-size: 56px; letter-spacing: 18px; text-indent: 18px; }
+}
+
+/* ---------------- 命运卡收藏册 ---------------- */
+.album-box { max-width: 560px; width: min(560px, 92vw); max-height: 82vh; overflow: auto; }
+.album-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 12px; }
+.album-head h3 { margin: 0; font-size: 18px; color: #f5c96b; letter-spacing: 2px; }
+.album-head span { font-size: 13px; color: #7d879e; margin-left: 8px; }
+#albumClose { background: none; border: 1px solid #2a3352; color: #aab4c8; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+#albumClose:hover { border-color: #f5c96b; color: #f5c96b; }
+#albumList { padding: 0 22px 22px; display: grid; gap: 10px; }
+.album-card {
+  border: 1px solid #2a3352; border-radius: 12px; padding: 12px 14px; cursor: pointer;
+  background: rgba(12, 18, 38, 0.7); transition: border-color 0.15s;
+}
+.album-card:hover { border-color: #f5c96b; }
+.album-kind { display: inline-block; font-size: 11px; color: #f5c96b; border: 1px solid rgba(245, 201, 107, 0.4); border-radius: 6px; padding: 1px 8px; margin-bottom: 6px; }
+.album-texts { font-size: 15px; color: #e8edf7; line-height: 1.6; }
+.album-meta { font-size: 12px; color: #7d879e; margin-top: 6px; }
+.album-empty { font-size: 13px; color: #7d879e; text-align: center; padding: 18px 0; }
+
+/* ---------------- P14 游乐场 ---------------- */
+.playground {
+  margin-top: 12px;
+  padding: 10px 10px 11px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.pg-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; color: var(--gold-dim); letter-spacing: 1px;
+}
+.pg-head button { padding: 3px 10px; font-size: 11px; border-radius: 999px; }
+.playground .slider { margin-top: 9px; }
+.pg-trail { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 12px; color: var(--ink-dim); }
+.pg-trail > span { width: 56px; flex: none; }
+.pg-trail-btns { display: flex; flex: 1; gap: 6px; }
+.pg-trail-btns button { flex: 1; padding: 4px 0; font-size: 12px; border-radius: 999px; color: var(--ink-dim); }
+.pg-trail-btns button.on { color: #04060e; background: var(--gold); border-color: var(--gold); }

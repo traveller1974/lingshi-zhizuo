@@ -1,0 +1,10 @@
+{
+  "name": "zizhou-glyphverse",
+  "version": "1.0.0",
+  "description": "字宙 · Glyphverse —— 把汉字变成天体的 N 体引力沙盒",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/",
+    "start": "node server.js"
+  }
+}

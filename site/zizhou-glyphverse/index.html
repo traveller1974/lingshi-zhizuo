@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#04060e">
+<title>字宙 · Glyphverse — 把一句话，扔进重力场</title>
+<meta name="description" content="每个汉字都是一颗星。真实 N 体引力沙盒：碰撞、合并、逃逸，结局由物理决定，领走一张宇宙命运卡。纯本地运行，零依赖。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070a16'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23f5c96b' font-family='serif'%3E宇%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" role="img" aria-label="字宙引力沙盒画布：汉字化作天体，在模拟引力下碰撞、合并、逃逸"></canvas>
+
+<!-- 左侧控制台 -->
+<aside id="panel">
+  <header>
+    <h1>字宙<span class="en">GLYPHVERSE</span></h1>
+    <div id="uid">宇宙 #····</div>
+  </header>
+
+  <div class="row input-row">
+    <input id="phrase" maxlength="40" placeholder="写一句话，掷进宇宙…" autocomplete="off">
+    <button id="throwBtn">掷入</button>
+  </div>
+
+  <div class="row input-row">
+    <input id="phraseB" maxlength="40" placeholder="第二句话——两团相撞，只留一句…" autocomplete="off">
+    <button id="duelBtn">对撞</button>
+  </div>
+
+  <div class="row input-row">
+    <input id="phraseC" maxlength="40" placeholder="第三句话——三团对撞，只留一句…" autocomplete="off">
+  </div>
+
+  <div class="chips">
+    <button class="chip" data-preset="figure8">图八</button>
+    <button class="chip" data-preset="chaos3">三体·混沌</button>
+    <button class="chip" data-preset="love">我爱你</button>
+    <button class="chip" data-preset="idiom">温故知新</button>
+    <button class="chip" data-preset="galaxies">星系冲撞</button>
+    <button class="chip" data-preset="cloud">随机星云</button>
+    <button class="chip warn" id="clearBtn">清空</button>
+  </div>
+
+  <div class="row btns">
+    <button id="pauseBtn">⏸ 暂停</button>
+    <button id="fateBtn">🔮 命运报告</button>
+    <button id="shotBtn">📸 截图</button>
+    <button id="shareBtn">🔗 分享</button>
+    <button id="albumBtn">📔 收藏</button>
+  </div>
+
+  <label class="slider"><span>时间流速</span>
+    <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1"><b id="speedV">1.0×</b>
+  </label>
+  <label class="slider"><span>引力 G</span>
+    <input type="range" id="grav" min="0.2" max="3" step="0.05" value="1"><b id="gravV">1.00</b>
+  </label>
+  <label class="slider"><span>拖尾长度</span>
+    <input type="range" id="trailLen" min="0" max="240" step="10" value="80"><b id="trailLenV">80</b>
+  </label>
+
+  <!-- P14 游乐场：档位化三参数，只影响当前这一局 -->
+  <div class="playground" id="playground">
+    <div class="pg-head">🎡 游乐场 <button id="pgReset">复位</button></div>
+    <label class="slider"><span>引力 G</span>
+      <input type="range" id="pgGrav" min="0.5" max="2" step="0.05" value="1"><b id="pgGravV">1.00</b>
+    </label>
+    <label class="slider"><span>时间流速</span>
+      <input type="range" id="pgSpeed" min="0.5" max="2" step="0.05" value="1"><b id="pgSpeedV">1.0×</b>
+    </label>
+    <div class="pg-trail"><span>拖尾长度</span>
+      <div class="pg-trail-btns">
+        <button data-trail="short">短</button>
+        <button data-trail="mid" class="on">中</button>
+        <button data-trail="long">长</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toggles">
+    <label><input type="checkbox" id="tgMerge" checked> 碰撞合体</label>
+    <label><input type="checkbox" id="tgStars" checked> 星空</label>
+    <label><input type="checkbox" id="tgSound" checked> 声音</label>
+  </div>
+
+  <footer class="help">
+    左键拖掷新星 · 点击选中 · 双击跟随<br>
+    右键平移 · 滚轮缩放 · R 复位视野<br>
+    Shift＋按住 召唤黑洞 · 空格 暂停 · Del 删除选中
+  </footer>
+</aside>
+
+<!-- 右上 HUD -->
+<div id="hud">
+  <div class="hrow big"><span id="hAge">宇宙年龄 0.0 亿年</span></div>
+  <div class="hrow"><span>天体</span><b id="hBodies">0</b><span>星团</span><b id="hClusters">0</b><span>合并</span><b id="hMerges">0</b></div>
+  <div class="hrow dim"><span>ΔE/E₀</span><b id="hEnergy">—</b><span>|P|</span><b id="hMom">—</b><span id="hFps">60 FPS</span></div>
+  <div class="hrow sel" id="hSel"></div>
+</div>
+
+<div id="hint">把左边的输入框写上你想扔进宇宙的那句话</div>
+<div id="toast"></div>
+
+<!-- 入场页 -->
+<div id="intro">
+  <div class="intro-box">
+    <div class="intro-kicker">N-BODY GRAVITY SANDBOX</div>
+    <div class="intro-title">字 宙</div>
+    <div class="intro-sub">G L Y P H V E R S E</div>
+    <p class="intro-slogan">把一句话，扔进重力场。</p>
+    <p class="intro-desc">在这里，每个字都是一颗有质量的星。<br>
+      真实的牛顿引力让它们碰撞、合并、逃逸——<br>
+      你的话会抱团、会双宿、会走散，结局由物理决定。<br>
+      时间一到，领走一张<strong>宇宙命运卡</strong>。</p>
+    <button id="enterBtn">入&nbsp;&nbsp;场</button>
+    <div class="intro-tips">拖掷生星 · 滚轮缩放 · 右键平移 · Shift＋按住＝黑洞 · 空格暂停</div>
+  </div>
+</div>
+
+<!-- 命运卡弹窗 -->
+<div id="modal" class="hidden">
+  <div class="modal-box">
+    <canvas id="fateCard" width="900" height="1200"></canvas>
+    <div class="modal-actions">
+      <button id="saveCard">保存卡片 PNG</button>
+      <button id="longShotBtn">导出长图</button>
+      <button id="closeModal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 命运卡收藏册 -->
+<div id="albumModal" class="hidden">
+  <div class="modal-box album-box">
+    <div class="album-head">
+      <h3>命运卡收藏册 <span id="albumCount">0/24</span></h3>
+      <button id="albumClose">关闭</button>
+    </div>
+    <div id="albumList"></div>
+  </div>
+</div>
+
+<script>window.__errs = []; window.addEventListener('error', function (e) { __errs.push(String(e.message || e)); });</script>
+<script src="js/core.js"></script>
+<script src="js/duel.js"></script>
+<script src="js/playground.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

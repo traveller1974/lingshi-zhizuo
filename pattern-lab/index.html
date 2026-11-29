@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>纹样实验室 PatternLab · 波函数坍缩生成器</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🧬</span>
+    <div>
+      <h1>纹样实验室 <span class="en">PatternLab</span></h1>
+      <p class="tagline">波函数坍缩 —— 给它一个小小的示例，它学会一种纹样，然后生成无限世界</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnGenerate" class="btn primary">▶ 生成</button>
+    <button id="btnReroll" class="btn">🎰 再掷</button>
+    <button id="btnPause" class="btn">⏸ 暂停</button>
+    <button id="btnStep" class="btn">⏭ 单步</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <aside class="sidebar">
+
+    <section class="card">
+      <h2>① 样式来源</h2>
+      <div class="preset-row" id="presetRow"></div>
+      <div class="sample-box">
+        <canvas id="sampleCanvas" width="280" height="280"></canvas>
+        <p class="hint" id="sampleHint">样例（算法将学习它的局部规律）</p>
+        <button class="btn small" id="btnResample" title="重掷一个样例（砖墙等固定样式除外）">🔁 换个样例</button>
+      </div>
+
+      <div id="drawTools" class="draw-tools hidden">
+        <p class="hint">在下面的示例画布上直接作画，或导入一张图片</p>
+        <div class="palette" id="drawPalette"></div>
+        <div class="tool-row">
+          <button class="btn small" id="btnBrush">🖌 画笔</button>
+          <button class="btn small" id="btnEraser">🧽 橡皮</button>
+          <button class="btn small" id="btnNoise">🎲 随机底稿</button>
+          <button class="btn small" id="btnClearDraw">🗑 清空</button>
+        </div>
+        <div class="tool-row">
+          <button class="btn small" id="btnImport">📂 导入图片</button>
+          <span class="hint inline">≤32×32 采样 · 自动量化 6 色 · 也可直接拖图到样例画布</span>
+        </div>
+        <div class="tool-row" style="margin-top:6px">
+          <button class="btn small" id="btnUndo">↩ 撤销一笔</button>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" class="hidden">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>② 参数</h2>
+      <label class="field">
+        <span>输出尺寸 <b id="sizeLabel">48</b>×<b id="sizeLabel2">48</b></span>
+        <input type="range" id="sizeRange" min="16" max="64" step="4" value="48">
+      </label>
+      <label class="field">
+        <span>坍缩速度 <b id="speedLabel">6</b> 格/帧</span>
+        <input type="range" id="speedRange" min="1" max="40" value="6">
+      </label>
+      <label class="field">
+        <span>邻域尺寸 N（模式边长）</span>
+        <select id="nSelect">
+          <option value="3" selected>3（更连贯）</option>
+          <option value="5">5（更写实）</option>
+        </select>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="symmetryChk" checked>
+        <span>学习旋转/镜像变体</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="periodicChk">
+        <span>无缝平铺（四边循环拼接）</span>
+      </label>
+      <label class="field seed-row">
+        <span>随机种子</span>
+        <input type="number" id="seedInput" min="0" max="999999999" value="42">
+        <button class="btn small" id="btnDice" title="随机种子">🎲</button>
+      </label>
+      <div class="field" style="flex-direction:column;align-items:flex-start;gap:6px">
+        <span class="hint inline">配色（只换渲染颜色，不改动生成结果与结构）</span>
+        <div class="tool-row" id="paletteRow">
+          <button class="btn small pal-btn active" data-pal="">🎨 原色</button>
+          <button class="btn small pal-btn" data-pal="mo">墨</button>
+          <button class="btn small pal-btn" data-pal="qingci">青瓷</button>
+          <button class="btn small pal-btn" data-pal="zhusha">朱砂</button>
+          <button class="btn small pal-btn" data-pal="dailan">黛蓝</button>
+          <button class="btn small pal-btn" data-pal="nuanyang">暖阳</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>③ 锁定重绘 <span class="badge beta">玩法</span></h2>
+      <p class="hint">开启后在成品上按住涂抹，把某些格子「钉」成指定颜色，再点「生成」——其余区域会围绕你的笔触重新长出来。</p>
+      <div class="palette" id="lockPalette"></div>
+      <div class="tool-row">
+        <button class="btn small" id="btnLockMode">🔓 锁定画笔：关</button>
+        <button class="btn small" id="btnClearLocks">✕ 清除锁定</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>④ 导出与选种</h2>
+      <div class="tool-row">
+        <button class="btn" id="btnExport">🖼 导出 PNG</button>
+        <button class="btn" id="btnExportTile">🧩 导出 2×2 平铺</button>
+        <button class="btn" id="btnExportSvg" title="把当前平铺网格转成 SVG：每格一个 rect，可在浏览器直接打开">⬇ 导出 SVG</button>
+        <button class="btn" id="btnShare">📎 复制分享链接</button>
+        <button class="btn" id="btnGallery">🎞 换一批候选</button>
+      </div>
+      <div class="gallery" id="gallery"></div>
+      <p class="hint">点击候选图，把它的种子载入主画布</p>
+    </section>
+
+    <section class="card">
+      <h2>⑤ 收藏 <span class="badge beta">新</span></h2>
+      <div class="tool-row">
+        <button class="btn" id="btnShelfSave">⭐ 收藏当前作品</button>
+      </div>
+      <p class="hint">收藏保存缩略图与完整状态（含自绘/导入样例）；点击缩略图确定性复原同一张图。最多 12 件。</p>
+      <div class="shelf" id="shelf"></div>
+    </section>
+
+    <section class="card">
+      <h2>⑥ 纹样库 <span class="badge beta">新</span></h2>
+      <div class="tool-row">
+        <button class="btn" id="btnLibSave" title="把当前生成结果（种子、样例网格、缩略图）存入纹样库，最多 24 条">💾 存入纹样库</button>
+      </div>
+      <p class="hint">纹样库显式保存样例网格与种子；点击缩略图复原同一纹样（同一种子 = 同一结果）。最多 24 条。</p>
+      <div class="shelf" id="library"></div>
+    </section>
+
+    <section class="card status-card">
+      <h2>状态</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card">
+      <h2>⑦ 拼贴画布 <span class="badge beta">新</span></h2>
+      <div class="tool-row">
+        <button class="btn" id="btnCollage">🧵 打开拼贴画布</button>
+      </div>
+      <p class="hint">把纹样库里的 2–4 个纹样拼成一张 2×2 大图；每格可换纹样、换种子，拼完导出 PNG。</p>
+    </section>
+
+    <details class="card about">
+      <summary>它是怎么工作的？</summary>
+      <p>每个格子起初处于「叠加态」——样例中出现过的所有局部样式都同时可能。算法不断挑选确定性最低（熵最小）的格子，按样例中的出现频率加权随机坍缩成一种样式，随后把这一决定像波纹一样传播出去，剔除四邻中不再可能的样式（约束传播）。一旦出现矛盾就整体重掷一次（随机流不断推进，重掷路径必然不同），屡败则报告失败。全部随机都由种子驱动，同一种子必然得到同一张图。</p>
+    </details>
+  </aside>
+
+  <section class="stage" id="stage">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="mainCanvas"></canvas>
+      <canvas id="overlayCanvas"></canvas>
+    </div>
+  </section>
+</main>
+
+<div class="mobile-actions">
+  <button id="mGenerate" class="btn primary">▶ 生成</button>
+  <button id="mReroll" class="btn">🎲 再掷</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 拼贴画布弹窗（P18） -->
+<div class="collage-backdrop hidden" id="collageModal">
+  <div class="collage-panel">
+    <div class="collage-head">
+      <h2>🧵 拼贴画布</h2>
+      <div class="tool-row">
+        <button class="btn small" id="btnCollageExport">🖼 导出拼贴 PNG</button>
+        <button class="btn small" id="btnCollageClose">✕ 关闭</button>
+      </div>
+    </div>
+    <p class="hint" id="collageHint">从纹样库取纹样拼 2×2；每格「换纹样」循环取库、「换种子」重掷（同种子恒同图）。</p>
+    <canvas id="collageCanvas" width="512" height="512"></canvas>
+    <div class="collage-cells" id="collageCells"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  PatternLab · 零依赖单机运行 · 算法：<a href="https://github.com/mxgmn/WaveFunctionCollapse" target="_blank" rel="noopener">Overlapping Wave Function Collapse</a> 的独立实现（支持计数传播 + 确定性重试 + 锁定重绘）
+  · 快捷键：<kbd>空格</kbd> 生成/暂停 · <kbd>R</kbd> 再掷
+</footer>
+
+<script src="wfc-core.js"></script>
+<script src="svg-export.js"></script>
+<script src="palette.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

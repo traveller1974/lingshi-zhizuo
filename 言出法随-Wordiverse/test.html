@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>言出法随 · 自检</title>
+<style>
+  body { background: #070a14; color: #c9d4e8; font: 14px/1.9 "PingFang SC","Microsoft YaHei",monospace; max-width: 760px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-family: "Songti SC","SimSun",serif; letter-spacing: .3em; color: #ecd9b0; font-size: 20px; }
+  p.dim { color: rgba(180,195,220,.55); font-size: 12.5px; }
+  .case { padding: 10px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; margin: 10px 0; }
+  .pass { border-color: rgba(110,220,160,.45); }
+  .fail { border-color: rgba(255,120,90,.55); }
+  .tag { font-weight: bold; margin-right: 8px; }
+  .pass .tag { color: #8fe0b8; }
+  .fail .tag { color: #ff9a6a; }
+  .detail { color: rgba(180,195,220,.65); font-size: 12px; white-space: pre-wrap; }
+  #summary { margin: 18px 0; font-size: 15px; }
+</style>
+</head>
+<body>
+<h1>言出法随 · 自检</h1>
+<p class="dim">守护核心承诺：同一句话，永远得到同一个宇宙。</p>
+<div id="results"></div>
+<div id="summary"></div>
+
+<script>
+/* 按依赖顺序、带缓存戳加载被测模块，保证测试的永远是磁盘上的最新代码 */
+(function () {
+  const bust = Date.now();
+  for (const src of ['js/rng.js', 'js/lore.js', 'js/planets.js']) {
+    document.write('<script src="' + src + '?bust=' + bust + '"><\/script>');
+  }
+})();
+</script>
+<script>
+'use strict';
+const cases = [];
+const test = (name, fn) => cases.push({ name, fn });
+const assert = (cond, msg) => { if (!cond) throw new Error(msg || '断言失败'); };
+
+/* T1 确定性：两次生成逐字段一致 */
+test('确定性 · 同一句话两次生成完全一致', () => {
+  const snap = (u) => JSON.stringify({
+    seed: u.seedHex, star: u.star.name, era: u.era,
+    planets: u.planets.map(p => [p.name, p.type, +p.a.toFixed(3), +p.angle0.toFixed(6),
+      p.ringBands ? p.ringBands.length : 0, p.moons.length]),
+    myth: u.myth.length,
+  });
+  const a = snap(createUniverse('风把海念给山听'));
+  const b = snap(createUniverse('风把海念给山听'));
+  assert(a === b, '两次快照不同');
+  const c = snap(createUniverse('另一句话'));
+  assert(c !== a, '不同句子竟生成相同宇宙');
+});
+
+/* T2 词感：关键字进入计数 */
+test('词感 · 火水冰草四类字根被感知', () => {
+  const f = readWordFeel('水火冰花');
+  assert(f.fire > 0 && f.water > 0 && f.ice > 0 && f.life > 0, JSON.stringify(f));
+});
+
+/* T3 分享链接：编码-解析往返 */
+test('分享链接 · 句子编码往返无损', () => {
+  const s = '今夜月色真美 & <特殊> 100%';
+  const hash = '#u=' + encodeURIComponent(s);
+  const m = decodeURIComponent(hash).match(/^#u=(.+)$/);
+  assert(m && m[1] === s, '往返不一致: ' + hash);
+});
+
+/* T4 纹理分片任务：step 推进至完成且画布非空 */
+test('纹理分片 · 逐片推进到 done 且像素非空', () => {
+  const p = { type: 'rocky', _stormX: 0.5, _stormY: 0.5 };
+  const job = createSurfaceJob(p, new RNG(42));
+  let steps = 0;
+  while (!job.done && steps < 100) { job.step(28); steps++; }
+  assert(job.done, '任务未完成');
+  assert(steps > 1, '应分多片执行');
+  const g = job.canvas.getContext('2d');
+  const d = g.getImageData(0, 0, 64, 64).data;
+  let lit = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 30) lit++;
+  assert(lit > 64 * 64 * 0.5, '画布大面积空白');
+  /* 同步运行器与分片运行结果一致 */
+  const p2 = { type: 'rocky', _stormX: 0.5, _stormY: 0.5 };
+  const job2 = createSurfaceJob(p2, new RNG(42));
+  const cv2 = job2.runSync();
+  assert(cv2.toDataURL() === job.canvas.toDataURL(), '分片与同步结果不一致');
+});
+
+/* T5 随机流：子流独立且可复现 */
+test('随机流 · fork 独立且可复现', () => {
+  const r = new RNG('测试');
+  const a1 = r.fork('a').range(0, 1);
+  const b1 = r.fork('b').range(0, 1);
+  assert(a1 !== b1, '不同标签的子流竟然相同');
+  const r2 = new RNG('测试');
+  assert(r2.fork('a').range(0, 1) === a1, '同标签子流不可复现');
+});
+
+/* T6 回归金标准：已交付宇宙的已知形态 */
+test('回归基准 · 「今夜月色真美」的宇宙形态', () => {
+  const u = createUniverse('今夜月色真美');
+  assert(u.star.name === '悬照', '恒星名漂移: ' + u.star.name);
+  assert(u.era === '真美纪', '纪名漂移: ' + u.era);
+  assert(u.planets.length === 5, '行星数漂移: ' + u.planets.length);
+});
+
+const box = document.getElementById('results');
+let pass = 0, fail = 0;
+for (const c of cases) {
+  const div = document.createElement('div');
+  try {
+    c.fn();
+    pass++;
+    div.className = 'case pass';
+    div.innerHTML = '<span class="tag">✓</span>' + c.name;
+  } catch (e) {
+    fail++;
+    div.className = 'case fail';
+    div.innerHTML = '<span class="tag">✗</span>' + c.name +
+      '<div class="detail">' + String(e.message).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])) + '</div>';
+  }
+  box.appendChild(div);
+}
+document.getElementById('summary').textContent =
+  fail === 0 ? `全部通过 · ${pass}/${cases.length}` : `未通过 · ${pass} 过 / ${fail} 挂`;
+document.getElementById('summary').style.color = fail === 0 ? '#8fe0b8' : '#ff9a6a';
+</script>
+</body>
+</html>

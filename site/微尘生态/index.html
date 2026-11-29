@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>微尘生态 · Dust Life — 粒子生态模拟器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04060c">
+<meta name="description" content="微尘生态 Dust Life——单文件粒子生态模拟器：可雕塑的物种关系矩阵、文化传染式物种演替、基因分享链接与视频导出。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060a14'/%3E%3Ccircle cx='22' cy='26' r='7' fill='%23f06d4c'/%3E%3Ccircle cx='40' cy='21' r='6' fill='%234cf09d'/%3E%3Ccircle cx='46' cy='41' r='8' fill='%23cd4cf0'/%3E%3Ccircle cx='25' cy='45' r='5' fill='%23e4f04c'/%3E%3Ccircle cx='34' cy='33' r='4' fill='%234cb4f0'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#04060c; --panel:rgba(10,14,24,.74); --line:rgba(130,170,255,.14);
+  --txt:#cfd8e3; --dim:#8fa3c0; --accent:#7cd6ff; --good:#50fa7e; --bad:#ff5b5b;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; overflow:hidden; background:var(--bg); color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  font-size:14px; user-select:none; -webkit-user-select:none;
+}
+#view{position:fixed; inset:0; width:100vw; height:100vh; display:block; touch-action:none; cursor:crosshair}
+
+/* ── 顶栏 ─────────────────────────── */
+header{
+  position:fixed; top:14px; left:16px; display:flex; align-items:center; gap:10px; z-index:20;
+  pointer-events:none;
+}
+header .brand{
+  display:flex; flex-direction:column; gap:2px; padding:8px 14px; border-radius:12px;
+  background:var(--panel); border:1px solid var(--line); backdrop-filter:blur(12px); pointer-events:auto;
+}
+header .brand b{font-size:15px; letter-spacing:.5px}
+header .brand span{font-size:11px; color:var(--dim)}
+.toolbar{display:flex; gap:6px; flex-wrap:wrap; pointer-events:auto}
+
+.btn{
+  appearance:none; border:1px solid var(--line); background:rgba(16,22,38,.7); color:var(--txt);
+  padding:7px 11px; border-radius:9px; font-size:12.5px; cursor:pointer; backdrop-filter:blur(10px);
+  transition:background .15s,border-color .15s,transform .05s; white-space:nowrap;
+}
+.btn:hover{background:rgba(30,44,74,.85); border-color:rgba(124,214,255,.4)}
+.btn:active{transform:scale(.96)}
+.btn.primary{border-color:rgba(124,214,255,.45); color:var(--accent)}
+.btn.on{background:rgba(80,250,126,.14); border-color:rgba(80,250,126,.5); color:var(--good)}
+.btn.rec-on{
+  background:rgba(255,91,91,.16); border-color:rgba(255,91,91,.6); color:#ff9d9d;
+  animation:recpulse 1.2s ease-in-out infinite;
+}
+@keyframes recpulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(255,91,91,.55)}
+  50%{box-shadow:0 0 0 7px rgba(255,91,91,0)}
+}
+
+/* ── 控制面板 ─────────────────────── */
+#panel{
+  position:fixed; top:14px; right:14px; bottom:14px; width:302px; z-index:20;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  backdrop-filter:blur(14px); padding:14px 15px 20px; overflow-y:auto; overscroll-behavior:contain;
+  transition:transform .28s cubic-bezier(.4,0,.2,1);
+  scrollbar-width:thin; scrollbar-color:rgba(120,160,255,.25) transparent;
+}
+#panel.hidden{transform:translateX(326px)}
+#panel h3{
+  margin:16px 0 6px; font-size:12px; letter-spacing:2px; color:var(--accent);
+  font-weight:600; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center;
+}
+#panel h3:first-child{margin-top:2px}
+#panel h3 .mini{font-size:11px; color:var(--dim); letter-spacing:0}
+.row{display:flex; justify-content:space-between; align-items:baseline; margin:9px 0 1px; font-size:12.5px; color:var(--dim)}
+.row output{color:var(--txt); font-family:ui-monospace,Consolas,monospace; font-size:12px}
+input[type=range]{width:100%; margin:2px 0 4px; accent-color:#5aa8e8; height:18px; cursor:pointer}
+.btnrow{display:flex; gap:6px; flex-wrap:wrap; margin:6px 0}
+select.btn{padding:7px 8px}
+
+#matrix{width:100%; aspect-ratio:1; border-radius:10px; cursor:ns-resize; display:block; border:1px solid var(--line)}
+#matrix.editing{outline:2px dashed rgba(124,214,255,.7); outline-offset:2px; cursor:pointer}
+#rReplay{accent-color:#cd4cf0}
+.mnote{font-size:11px; color:var(--dim); line-height:1.6; margin-top:6px}
+.mnote b{color:var(--txt)}
+#tip{
+  position:fixed; z-index:40; pointer-events:none; display:none; padding:4px 8px; border-radius:6px;
+  background:rgba(6,10,18,.92); border:1px solid var(--line); font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace; white-space:nowrap;
+}
+#chart{width:100%; height:78px; display:block; border-radius:8px; background:rgba(6,10,16,.6); border:1px solid var(--line)}
+.events{margin-top:8px; font-size:11.5px; color:var(--dim); line-height:1.7; min-height:20px}
+.events .ev{display:flex; gap:6px; align-items:baseline}
+.events .dot{width:8px; height:8px; border-radius:50%; flex:0 0 8px; transform:translateY(1px)}
+.switch{display:flex; align-items:center; gap:8px; margin:8px 0 2px; cursor:pointer; font-size:13px}
+.switch input{accent-color:#5aa8e8; width:15px; height:15px; cursor:pointer}
+
+/* ── 指针力场光环 / 图例 ──────────── */
+#fring{
+  position:fixed; z-index:15; display:none; pointer-events:none;
+  border-radius:50%; transform:translate(-50%,-50%);
+  border:1.5px solid rgba(124,214,255,.85);
+  box-shadow:0 0 14px rgba(124,214,255,.35), inset 0 0 14px rgba(124,214,255,.12);
+}
+#fring.repulse{
+  border-color:rgba(255,91,91,.9);
+  box-shadow:0 0 14px rgba(255,91,91,.35), inset 0 0 14px rgba(255,91,91,.12);
+}
+#fring.swirl{
+  border-color:rgba(205,76,240,.9); border-style:dashed;
+  box-shadow:0 0 14px rgba(205,76,240,.4), inset 0 0 14px rgba(205,76,240,.12);
+}
+.legend{display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--dim); margin:2px 0 6px}
+.legend span{display:inline-flex; align-items:center; gap:4px}
+.legend i{display:inline-block; width:9px; height:9px; border-radius:50%}
+
+/* ── 状态条 ───────────────────────── */
+#status{
+  position:fixed; left:16px; bottom:14px; z-index:20; font-size:12px; color:var(--dim);
+  background:rgba(8,12,20,.6); padding:7px 12px; border-radius:9px; border:1px solid var(--line);
+  backdrop-filter:blur(10px); font-family:ui-monospace,Consolas,monospace; pointer-events:none;
+}
+#status b{color:var(--txt); font-weight:600}
+#status .sw{display:inline-block; width:9px; height:9px; border-radius:50%; margin:0 5px 0 2px; transform:translateY(1px)}
+
+/* ── 弹窗 ─────────────────────────── */
+.modal{position:fixed; inset:0; z-index:60; display:none; place-items:center; background:rgba(3,5,10,.65); backdrop-filter:blur(4px)}
+.modal.open{display:grid}
+.card{
+  width:min(660px, calc(100vw - 40px)); max-height:min(82vh, 720px); overflow-y:auto;
+  background:#0b101c; border:1px solid rgba(130,170,255,.22); border-radius:16px; padding:26px 30px;
+}
+.card h2{margin:0 0 4px; font-size:20px}
+.card h4{margin:18px 0 6px; font-size:13px; color:var(--accent); letter-spacing:1px}
+.card p,.card li{font-size:13.5px; line-height:1.85; color:#b9c6da; margin:6px 0}
+.card ul{margin:4px 0; padding-left:20px}
+.card kbd{
+  background:#1a2438; border:1px solid rgba(140,180,255,.25); border-bottom-width:2px; border-radius:5px;
+  padding:1px 6px; font-size:12px; font-family:ui-monospace,Consolas,monospace;
+}
+.card .closerow{margin-top:20px; text-align:right}
+#toast{
+  position:fixed; left:50%; bottom:60px; transform:translateX(-50%) translateY(20px); z-index:80;
+  background:rgba(20,30,50,.95); border:1px solid rgba(124,214,255,.4); color:var(--txt);
+  padding:9px 16px; border-radius:10px; font-size:13px; opacity:0; transition:all .25s; pointer-events:none;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+#fail{position:fixed; inset:0; display:none; place-items:center; color:var(--dim); font-size:14px; text-align:center; padding:30px}
+@media (max-width:760px){
+  #panel{width:min(302px, calc(100vw - 28px))}
+  header .brand span{display:none}
+}
+</style>
+</head>
+<body>
+
+<canvas id="view"></canvas>
+<div id="fring"></div>
+
+<header>
+  <div class="brand"><b>微尘生态 · Dust Life</b><span>粒子生命 × 物种演替 模拟器</span></div>
+  <div class="toolbar">
+    <button class="btn primary" id="bPanel" title="显示/隐藏控制面板">⚙ 面板</button>
+    <button class="btn" id="bPause" title="空格键也可">⏸ 暂停</button>
+    <button class="btn" id="bStep" title="单步推进一帧">⏯ 步进</button>
+    <button class="btn" id="bShot" title="导出当前画面 PNG">📷 截图</button>
+    <button class="btn" id="bRec" title="录制动态画面为 .webm 视频（快捷键 R）">⏺ 录制</button>
+    <button class="btn" id="bShare" title="把当前全部参数编码进链接">🔗 分享</button>
+    <button class="btn" id="bHelp">？帮助</button>
+  </div>
+</header>
+
+<aside id="panel">
+  <h3>预设生态 <span class="mini">换种子 = 新世界</span></h3>
+  <div class="btnrow">
+    <select class="btn" id="preset">
+      <option value="chaos">🌀 混沌汤</option>
+      <option value="cells">🦠 细胞团</option>
+      <option value="chase">🩸 追猎环</option>
+      <option value="chains">🐍 链蛇</option>
+      <option value="nebula">☁ 星云</option>
+    </select>
+    <button class="btn" id="bSeed" title="用新的随机种子重生成当前预设">🎲 换种子</button>
+    <button class="btn" id="bDaily" title="按日期生成今天的世界：全站同一天，同一个宇宙">📅 今日世界</button>
+    <button class="btn" id="bDailyLink" title="复制 ?daily=… 链接，把今天的世界分享给任何人">🔗 复制今日世界链接</button>
+    <button class="btn" id="bFav" title="把当前世界的规则收藏到本地">⭐ 收藏</button>
+    <button class="btn" id="bSnap" title="把当前世界（种子+矩阵+参数+时间）拍成快照存到本地，最多 12 条">📸 快照</button>
+  </div>
+  <div class="btnrow" id="favs" style="display:none"></div>
+  <div class="btnrow" id="snaps" style="display:none"></div>
+  <div class="mnote">种子 <b id="seedTxt">0</b> · 相同种子 = 完全相同的生态规则</div>
+
+  <h3>物种关系矩阵 <span class="mini">行=自己 列=对方</span></h3>
+  <canvas id="matrix" width="512" height="512"></canvas>
+  <div class="mnote">
+    绿=吸引，红=排斥，范围 <b>-1 ~ +1</b>。<br>
+    <b>左键按住上下拖</b>改数值 · <b>右键</b>清零 · <b>滚轮</b>微调。改动即时生效——你在亲手雕刻演化压力。
+  </div>
+  <div class="btnrow">
+    <button class="btn" id="bSym" title="令 a[i][j] = a[j][i]，物理更接近真实对称相互作用">⇋ 对称化</button>
+    <button class="btn" id="bZero" title="所有相互作用归零，世界热寂成静止星尘">⊘ 全部归零</button>
+    <button class="btn" id="bEditM" title="点矩阵格子循环切换 -1 / 0 / +1">✎ 编辑矩阵</button>
+  </div>
+  <div class="btnrow">
+    <button class="btn" id="bSaveCustom" title="把当前矩阵存为我的预设（存在本地，最多 6 个）">💾 存为我的预设</button>
+  </div>
+  <div class="mnote" id="editNote" hidden>编辑模式：点格子循环 -1 → 0 → +1 · 右键仍为清零 · 存好后到上方「预设生态」下拉选「我的预设」即可取回</div>
+
+  <h3>演替 · Evolution</h3>
+  <label class="switch"><input type="checkbox" id="evo" checked> 开启物种演替（文化传染重生）</label>
+  <div class="row"><span>演替速度</span><output id="oEvoR">1.0×</output></div>
+  <input type="range" id="rEvoR" aria-label="演替速度" min="0.5" max="5" step="0.5" value="1">
+  <div class="mnote">开启后每个粒子有寿命。临终时，它会把毕生接触最多的那个“异族”文化采纳为己方，以新物种身份重生。种群比例因此永远流动，直到被矩阵塑形出稳定的生态位。</div>
+  <div class="legend" id="legend"></div>
+  <canvas id="chart" width="560" height="156"></canvas>
+  <div class="events" id="events"></div>
+  <div class="row" id="replayHead" style="display:none"><span>演替回放</span><output id="oReplay">实时</output></div>
+  <input type="range" id="rReplay" aria-label="演替回放时间轴" min="0" max="0" step="1" value="0" style="display:none">
+
+  <h3>物理参数</h3>
+  <div class="row"><span>粒子数量</span><output id="oN">4000</output></div>
+  <input type="range" id="rN" aria-label="粒子数量" min="500" max="15000" step="250" value="4000">
+  <div class="row"><span>物种数</span><output id="oS">5</output></div>
+  <input type="range" id="rS" aria-label="物种数" min="2" max="8" step="1" value="5">
+  <div class="row"><span>模拟速度</span><output id="oSpeed">1.0×</output></div>
+  <input type="range" id="rSpeed" aria-label="模拟速度" min="0.2" max="3" step="0.1" value="1">
+  <div class="row"><span>作用力度</span><output id="oForce">1.2</output></div>
+  <input type="range" id="rForce" aria-label="作用力度" min="0.2" max="3" step="0.1" value="1.2">
+  <div class="row"><span>阻尼（介质黏度）</span><output id="oFric">8.0</output></div>
+  <input type="range" id="rFric" aria-label="阻尼" min="2" max="18" step="0.5" value="8">
+  <div class="row"><span>作用半径 rMax</span><output id="oRm">0.050</output></div>
+  <input type="range" id="rRm" aria-label="作用半径" min="0.025" max="0.12" step="0.005" value="0.05">
+
+  <h3>显示</h3>
+  <div class="row"><span>光迹拖尾</span><output id="oTrail">55%</output></div>
+  <input type="range" id="rTrail" aria-label="光迹拖尾" min="0" max="0.95" step="0.05" value="0.55">
+  <div class="row"><span>粒子大小</span><output id="oSize">3.0</output></div>
+  <input type="range" id="rSize" aria-label="粒子大小" min="1.5" max="6" step="0.5" value="3">
+  <div class="btnrow" style="margin-top:12px">
+    <button class="btn" id="bReset" title="保留矩阵，仅重撒粒子">♻ 重置粒子</button>
+  </div>
+</aside>
+
+<div id="status">加载中…</div>
+<div id="tip"></div>
+<div id="toast"></div>
+<div id="fail">当前浏览器不支持 WebGL2。<br>请使用较新的 Chrome / Edge / Firefox 打开。</div>
+
+<div class="modal" id="help">
+  <div class="card">
+    <h2>微尘生态 · Dust Life</h2>
+    <p>上千颗微尘，几条简单的吸引/排斥规则，却能自组织出细胞、追逐、蛇群与星云——这叫<b>「涌现」</b>。
+    本作在经典「粒子生命（Particle Life）」之上加入了一个新机制：<b>物种演替</b>，让生态真正流动起来。</p>
+
+    <h4>一分钟看懂</h4>
+    <ul>
+      <li>每个粒子属于一个物种；<b>矩阵第 [i][j] 格</b>决定「物种 i 如何被物种 j 吸引或排斥」。</li>
+      <li>没有大脑、没有剧本，结构完全从这对简单规则中自己长出来。</li>
+      <li>开启<b>演替</b>后，粒子寿终时会改信它一生接触最多的异族文化，以新物种重生——种群比例随时间涨落，灭绝与复现随时上演。</li>
+    </ul>
+
+    <h4>操作</h4>
+    <ul>
+      <li><b>鼠标左键按住</b>：吸引力场（神之手，带光环反馈）· <b>右键按住</b>：排斥力场 · <b>Shift+左键</b>：旋涡力场（手工搅星系）</li>
+      <li><b>矩阵画板</b>：左键按住上下拖动改数值，右键清零，滚轮微调；<b>对称化</b>令相互作用满足牛顿第三定律，<b>全部归零</b>让世界热寂成星尘</li>
+      <li><b>演替速度</b>：0.5×–5× 调节生老病死的节奏，快进看完整轮生态涨落</li>
+      <li><kbd>空格</kbd> 暂停/继续 · <kbd>H</kbd> 帮助 · <kbd>S</kbd> 截图 PNG · <kbd>R</kbd> 录制 .webm 视频</li>
+      <li><b>分享 / 收藏</b>：「分享」把种子、矩阵、全部参数编码进 URL，发给朋友即得同一个世界；「⭐ 收藏」把世界规则存进浏览器本地，面板芯片一键载入</li>
+    </ul>
+
+    <h4>试试这样玩</h4>
+    <ul>
+      <li>选「追猎环」，把某行涂成全绿，看看捕食链会不会崩塌</li>
+      <li>开演替 + 混沌汤，调高演替速度，观察面积图里谁笑到最后</li>
+      <li>用右键把矩阵对角线清零，看细胞是否分崩离析</li>
+      <li>点「全部归零」，看世界在阻尼中缓缓凝固成一片静止的星尘</li>
+    </ul>
+
+    <h4>背后原理</h4>
+    <p>每对粒子间的作用力：
+    距离 &lt; β 时线性强排斥（防止重叠），β ~ rMax 之间为一个三角形的吸引/排斥峰，峰值高度即矩阵值 a[i][j]；超出 rMax 互不影响。
+    速度 = 阻尼衰减 + 力×dt，边界环形包裹（拓扑是甜甜圈）。物理用空间哈希网格加速，单帧 1.5 万粒子依然流畅。</p>
+    <div class="closerow"><button class="btn primary" id="bCloseHelp">开始探索</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   微尘生态 Dust Life —— 单文件粒子生态模拟器
+   经典 Particle Life 物理 + 可雕塑矩阵 + 文化传染式物种演替
+   ============================================================ */
+
+/* ---------- 小工具 ---------- */
+function mulberry32(seed){
+  let t = seed >>> 0;
+  return function(){
+    t += 0x6D2B79F5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* ---------- 每日世界 ---------- */
+function fnv1a(s){
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+const DAILY_SALT = '微尘:';
+function dailySeed(dateStr){ return fnv1a(DAILY_SALT + dateStr); }
+/* 应用每日世界；防全零热寂矩阵（chaos 随机值全零概率≈0，纯保险） */
+function applyDaily(dateStr){
+  let seed = dailySeed(dateStr);
+  for (let t = 0; t < 5; t++){
+    applyPreset('chaos', seed);
+    let nz = 0;
+    for (let i = 0; i < P.S; i++) for (let j = 0; j < P.S; j++) if (mat[i * MAXS + j] !== 0) nz++;
+    if (nz > 0) return seed;
+    seed = fnv1a(DAILY_SALT + dateStr + '#' + (t + 2));
+  }
+  return seed;
+}
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function hsl2rgb(h, s, l){            // h:0-360
+  h /= 360;
+  const f = n => {
+    const k = (n + h * 12) % 12;
+    const a = s * Math.min(l, 1 - l);
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [f(0), f(8), f(4)];
+}
+const rgb2css = c => '#' + c.map(x => ('0' + Math.round(clamp(x,0,1)*255).toString(16)).slice(-2)).join('');
+const $ = id => document.getElementById(id);
+
+/* ---------- 全局参数 ---------- */
+const P = {
+  n: 4000, S: 5, rMax: 0.05, force: 1.2, friction: 8,
+  speed: 1, trails: 0.55, psize: 3, evo: true, evoRate: 1,
+  seed: (Math.random() * 1e9) | 0
+};
+const MAXN = 20000, MAXS = 8, BETA = 0.3;
+const BG = [0.016, 0.023, 0.047];   // 与 CSS 背景一致
+
+/* ---------- 世界与粒子 ---------- */
+const world = { W: 1.6, H: 1 };     // 世界坐标，高度恒为 1
+const px = new Float32Array(MAXN), py = new Float32Array(MAXN);
+const vx = new Float32Array(MAXN), vy = new Float32Array(MAXN);
+const fx = new Float32Array(MAXN), fy = new Float32Array(MAXN);
+const age = new Float32Array(MAXN), life = new Float32Array(MAXN);
+const sjit = new Float32Array(MAXN);
+const spc = new Uint8Array(MAXN);
+const touch = new Uint32Array(MAXN * MAXS);   // 每粒子对各物种的接触计数
+let active = P.n;
+
+/* 物种矩阵（恒以 MAXS=8 为步长分配，取左上 S×S 生效） */
+const mat = new Float32Array(MAXS * MAXS);
+
+/* 调色板 */
+let palR = new Float32Array(MAXS), palG = new Float32Array(MAXS), palB = new Float32Array(MAXS), palCss = [];
+function buildPalette(){
+  palCss = [];
+  for(let s = 0; s < MAXS; s++){
+    const c = hsl2rgb((s * 137.508 + 12) % 360, 0.85, 0.62);
+    palR[s] = c[0]; palG[s] = c[1]; palB[s] = c[2]; palCss.push(rgb2css(c));
+  }
+}
+
+/* 物种名：按调色板色相起的传统色名，与粒子颜色一一对应 */
+const SP_NAMES = ['绯', '翠', '堇', '金', '青', '棠', '芽', '黛'];
+const spName = s => (SP_NAMES[s] || '种' + (s + 1)) + '(' + (s + 1) + ')';
+
+/* ---------- 初始化粒子 ---------- */
+function spawn(i){
+  px[i] = Math.random() * world.W;
+  py[i] = Math.random() * world.H;
+  vx[i] = vy[i] = fx[i] = fy[i] = 0;
+  age[i] = 0; life[i] = 8 + Math.random() * 20;
+  sjit[i] = 0.75 + Math.random() * 0.5;
+  spc[i] = (Math.random() * P.S) | 0;
+  for(let s = 0; s < MAXS; s++) touch[i * MAXS + s] = 0;
+}
+function initParticles(){
+  active = P.n;
+  for(let i = 0; i < active; i++) spawn(i);
+}
+function setActive(n){
+  if(n > active) for(let i = active; i < n; i++) spawn(i);
+  active = n; P.n = n;
+}
+
+/* ---------- 预设矩阵 ---------- */
+const PRESETS = {
+  chaos(r, S){       // 全随机
+    for(let i = 0; i < S; i++) for(let j = 0; j < S; j++)
+      mat[i * MAXS + j] = r() * 2 - 1;
+  },
+  cells(r, S){       // 自聚 + 异族轻微排斥 → 细胞膜
+    for(let i = 0; i < S; i++) for(let j = 0; j < S; j++)
+      mat[i * MAXS + j] = i === j ? 1 : r() * 0.3 - 0.2;
+  },
+  chase(r, S){       // i 追猎 i+1，逃离 i-1 → 捕食环
+    for(let i = 0; i < S; i++) for(let j = 0; j < S; j++) mat[i * MAXS + j] = 0;
+    for(let i = 0; i < S; i++){
+      mat[i * MAXS + i] = 0.3;
+      mat[i * MAXS + (i + 1) % S] = 0.95;
+      mat[i * MAXS + (i - 1 + S) % S] = -0.65;
+      if(S > 3) mat[i * MAXS + (i + 2) % S] = 0.12;
+    }
+  },
+  chains(r, S){      // 首尾相衔的链
+    for(let i = 0; i < S; i++) for(let j = 0; j < S; j++)
+      mat[i * MAXS + j] = r() * 0.1 - 0.05;
+    for(let i = 0; i < S; i++){
+      mat[i * MAXS + i] = 0.5;
+      mat[i * MAXS + (i + 1) % S] = 0.62;
+    }
+  },
+  nebula(r, S){      // 万有微引力 → 缓慢星云
+    for(let i = 0; i < S; i++) for(let j = 0; j < S; j++)
+      mat[i * MAXS + j] = 0.12 + r() * 0.1;
+    for(let i = 0; i < S; i++) mat[i * MAXS + i] = 0.4;
+  }
+};
+let curPreset = 'chaos';
+function applyPreset(name, newSeed){
+  curPreset = name;
+  if(newSeed !== undefined) P.seed = newSeed;
+  PRESETS[name](mulberry32(P.seed), P.S);
+  $('seedTxt').textContent = P.seed;
+  drawMatrix();
+}
+
+/* ---------- WebGL ---------- */
+const canvas = $('view');
+const gl = canvas.getContext('webgl2', { antialias:false, preserveDrawingBuffer:true, alpha:false });
+if(!gl){ $('fail').style.display = 'grid'; }
+
+let progPts, progFade, uWorld, uFade, vaoPts, vboPts, vaoFade;
+const vertData = new Float32Array(MAXN * 6);
+
+function compile(type, src){
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src); gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
+    throw new Error('Shader: ' + gl.getShaderInfoLog(sh));
+  return sh;
+}
+function program(vs, fs){
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw new Error('Link: ' + gl.getProgramInfoLog(p));
+  return p;
+}
+function initGL(){
+  progPts = program(
+    `#version 300 es
+    layout(location=0) in vec2 aPos;
+    layout(location=1) in vec3 aCol;
+    layout(location=2) in float aSize;
+    uniform vec2 uWorld;
+    out vec3 vCol;
+    void main(){
+      gl_Position = vec4(aPos.x / uWorld.x * 2.0 - 1.0, 1.0 - aPos.y / uWorld.y * 2.0, 0.0, 1.0);
+      gl_PointSize = aSize;
+      vCol = aCol;
+    }`,
+    `#version 300 es
+    precision mediump float;
+    in vec3 vCol; out vec4 o;
+    void main(){
+      vec2 d = gl_PointCoord - 0.5;
+      float r = length(d);
+      float a = smoothstep(0.5, 0.05, r);
+      o = vec4(vCol, a);
+    }`);
+  uWorld = gl.getUniformLocation(progPts, 'uWorld');
+
+  progFade = program(
+    `#version 300 es
+    layout(location=0) in vec2 aP;
+    void main(){ gl_Position = vec4(aP, 0.0, 1.0); }`,
+    `#version 300 es
+    precision mediump float;
+    uniform vec4 uFade; out vec4 o;
+    void main(){ o = uFade; }`);
+  uFade = gl.getUniformLocation(progFade, 'uFade');
+
+  vaoPts = gl.createVertexArray();
+  gl.bindVertexArray(vaoPts);
+  vboPts = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboPts);
+  gl.bufferData(gl.ARRAY_BUFFER, vertData.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 8);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
+
+  vaoFade = gl.createVertexArray();
+  gl.bindVertexArray(vaoFade);
+  const fb = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, fb);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+  gl.disable(gl.DEPTH_TEST);
+}
+
+function buildVerts(){
+  const dpr = window.devicePixelRatio || 1;
+  const size = P.psize * dpr;
+  for(let i = 0, k = 0; i < active; i++){
+    const s = spc[i];
+    let m = sjit[i], sz = size * m;
+    if(P.evo){
+      const pulse = Math.exp(-age[i] * 2.5);              // 新生：亮度和尺寸脉冲
+      m  *= 1 + 0.7 * pulse;
+      sz *= 1 + 1.3 * pulse;
+      const rem = life[i] - age[i];                       // 临终：黯淡收缩
+      if(rem < 2){ const f = 0.35 + 0.325 * Math.max(0, rem); m *= f; sz *= 0.7 + 0.15 * Math.max(0, rem); }
+    }
+    vertData[k++] = px[i]; vertData[k++] = py[i];
+    vertData[k++] = palR[s] * m; vertData[k++] = palG[s] * m; vertData[k++] = palB[s] * m;
+    vertData[k++] = sz;
+  }
+}
+function draw(){
+  if(P.trails <= 0.01){
+    gl.disable(gl.BLEND);
+    gl.clearColor(BG[0], BG[1], BG[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }else{
+    const a = 0.05 + 0.95 * Math.pow(1 - P.trails, 1.5);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progFade);
+    gl.uniform4f(uFade, BG[0], BG[1], BG[2], a);
+    gl.bindVertexArray(vaoFade);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);          // 加色发光
+  gl.useProgram(progPts);
+  gl.uniform2f(uWorld, world.W, world.H);
+  gl.bindVertexArray(vaoPts);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboPts);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertData, 0, active * 6);
+  gl.drawArrays(gl.POINTS, 0, active);
+  gl.bindVertexArray(null);
+}
+
+/* ---------- 空间哈希（环形拓扑） ---------- */
+const CAPC = 90000;
+const cellOf = new Int32Array(MAXN);
+const cellStart = new Int32Array(CAPC + 1);
+const cursor = new Int32Array(CAPC);
+const order = new Int32Array(MAXN);
+
+/* ---------- 鼠标力场 ---------- */
+const ptr = { active:false, attract:true, swirl:false, x:0, y:0 };
+
+/* ---------- 物理步进 ---------- */
+function step(dt){
+  const S = P.S, rMax = P.rMax, inv = 1 / rMax, rMax2 = rMax * rMax;
+  const contact2 = rMax * 0.5 * rMax * 0.5;
+  const evo = P.evo;
+
+  /* 网格 */
+  const cols = Math.max(3, Math.floor(world.W / rMax));
+  const rows = Math.max(3, Math.floor(world.H / rMax));
+  const cells = cols * rows;
+  const cw = world.W / cols, chh = world.H / rows;
+  cellStart.fill(0, 0, cells + 1);
+  for(let i = 0; i < active; i++){
+    let cx = (px[i] / cw) | 0; if(cx >= cols) cx = cols - 1; if(cx < 0) cx = 0;
+    let cy = (py[i] / chh) | 0; if(cy >= rows) cy = rows - 1; if(cy < 0) cy = 0;
+    const c = cy * cols + cx;
+    cellOf[i] = c; cellStart[c + 1]++;
+  }
+  for(let c = 1; c <= cells; c++) cellStart[c] += cellStart[c - 1];
+  cursor.set(cellStart.subarray(0, cells));
+  for(let i = 0; i < active; i++) order[cursor[cellOf[i]]++] = i;
+
+  /* 力累积：前向半邻域遍历——每个无序粒子对只做一次几何求值，
+     同时按 mat[i][j] 与 mat[j][i] 双向施加各自的作用力 */
+  const halfW = world.W * 0.5, halfH = world.H * 0.5;
+  const forceK = P.force;
+  function pair(i, j){
+    let dx = px[j] - px[i]; if(dx > halfW) dx -= world.W; else if(dx < -halfW) dx += world.W;
+    let dy = py[j] - py[i]; if(dy > halfH) dy -= world.H; else if(dy < -halfH) dy += world.H;
+    const d2 = dx * dx + dy * dy;
+    if(d2 >= rMax2 || d2 < 1e-12) return;
+    const rowI = spc[i] * MAXS, rowJ = spc[j] * MAXS;
+    const mij = mat[rowI + spc[j]], mji = mat[rowJ + spc[i]];
+    if(mij !== 0 || mji !== 0){                 // 双零对无任何相互作用，直接跳过
+      const r = Math.sqrt(d2), rn = r * inv;
+      let shape;
+      if(rn < BETA) shape = rn / BETA - 1;
+      else shape = 1 - Math.abs(2 * rn - 1 - BETA) / (1 - BETA);
+      if(mij !== 0){ const u = mij * shape * forceK / r; fx[i] += dx * u; fy[i] += dy * u; }
+      if(mji !== 0){ const w = mji * shape * forceK / r; fx[j] -= dx * w; fy[j] -= dy * w; }
+    }
+    if(evo && d2 < contact2){ touch[i * MAXS + spc[j]]++; touch[j * MAXS + spc[i]]++; }
+  }
+  for(let cy = 0; cy < rows; cy++){
+    const nyp = (cy + 1) % rows;
+    for(let cx = 0; cx < cols; cx++){
+      const c = cy * cols + cx;
+      const s0 = cellStart[c], s1 = cellStart[c + 1];
+      if(s0 === s1) continue;
+      const nxp = (cx + 1) % cols, nxm = (cx - 1 + cols) % cols;
+      const n1 = cy * cols + nxp;    // ( +1,  0)
+      const n2 = nyp * cols + nxp;   // ( +1, +1)
+      const n3 = nyp * cols + cx;    // (  0, +1)
+      const n4 = nyp * cols + nxm;   // ( -1, +1)
+      for(let k = s0; k < s1; k++){
+        const i = order[k];
+        for(let q = cellStart[n1], e = cellStart[n1 + 1]; q < e; q++) pair(i, order[q]);
+        for(let q = cellStart[n2], e = cellStart[n2 + 1]; q < e; q++) pair(i, order[q]);
+        for(let q = cellStart[n3], e = cellStart[n3 + 1]; q < e; q++) pair(i, order[q]);
+        for(let q = cellStart[n4], e = cellStart[n4 + 1]; q < e; q++) pair(i, order[q]);
+        for(let q = k + 1; q < s1; q++) pair(i, order[q]);   // 同格后半
+      }
+    }
+  }
+
+  /* 积分 + 边界包裹 + 生死 */
+  const damp = Math.exp(-P.friction * dt);
+  const mAct = ptr.active, mSign = ptr.attract ? 1 : -1, mSwirl = ptr.swirl;
+  const mR = 0.18, mR2 = mR * mR;
+  for(let i = 0; i < active; i++){
+    vx[i] = vx[i] * damp + fx[i] * dt;
+    vy[i] = vy[i] * damp + fy[i] * dt;
+    if(mAct){
+      let dx = ptr.x - px[i]; if(dx > halfW) dx -= world.W; else if(dx < -halfW) dx += world.W;
+      let dy = ptr.y - py[i]; if(dy > halfH) dy -= world.H; else if(dy < -halfH) dy += world.H;
+      const d2 = dx * dx + dy * dy;
+      if(d2 < mR2 && d2 > 1e-9){
+        const r = Math.sqrt(d2), fall = 1 - r / mR;
+        const rin = Math.max(r, 0.02);                /* 钳制近场奇点，防止巨大踢速 */
+        if(mSwirl){                                 /* 切向旋涡 + 轻微向心，手工搅星系 */
+          const g = 3.2 * fall * dt / rin;
+          vx[i] += -dy * g + dx * g * 0.22;
+          vy[i] +=  dx * g + dy * g * 0.22;
+        }else{
+          const g = mSign * 2.5 * fall * dt / rin;
+          vx[i] += dx * g; vy[i] += dy * g;
+        }
+      }
+    }
+    px[i] += vx[i] * dt; py[i] += vy[i] * dt;
+    if(px[i] < 0) px[i] += world.W; else if(px[i] >= world.W) px[i] -= world.W;
+    if(py[i] < 0) py[i] += world.H; else if(py[i] >= world.H) py[i] -= world.H;
+    fx[i] = 0; fy[i] = 0;
+    if(evo){
+      age[i] += dt * P.evoRate;
+      if(age[i] > life[i]) convert(i);
+    }
+  }
+}
+function convert(i){
+  const old = spc[i], rowT = i * MAXS;
+  let best = -1, bc = 0;
+  for(let s = 0; s < P.S; s++){
+    if(s === old) continue;
+    const t = touch[rowT + s];
+    if(t > bc){ bc = t; best = s; }
+  }
+  spc[i] = bc > 0 ? best : (old + 1 + ((Math.random() * (P.S - 1)) | 0)) % P.S;
+  age[i] = 0; life[i] = 8 + Math.random() * 20;
+  for(let s = 0; s < MAXS; s++) touch[rowT + s] = 0;
+}
+
+/* ---------- 矩阵画板 ---------- */
+const mcan = $('matrix'), mctx = mcan.getContext('2d');
+function drawMatrix(){
+  const w = mcan.width, S = P.S, cell = w / S;
+  mctx.fillStyle = '#0a0f1a'; mctx.fillRect(0, 0, w, w);
+  for(let i = 0; i < S; i++) for(let j = 0; j < S; j++){
+    const v = mat[i * MAXS + j];
+    const x = j * cell, y = i * cell;
+    if(v >= 0) mctx.fillStyle = `rgba(80,250,126,${v * 0.85})`;
+    else       mctx.fillStyle = `rgba(255,91,91,${-v * 0.85})`;
+    mctx.fillRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+    if(S <= 6){
+      mctx.fillStyle = 'rgba(220,232,248,.85)';
+      mctx.font = `${Math.round(cell * 0.24)}px ui-monospace,Consolas,monospace`;
+      mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+      mctx.fillText(v.toFixed(2), x + cell / 2, y + cell / 2);
+    }
+  }
+  /* 物种色标：顶边=列(对方)，左边=行(自己)，与粒子/图表颜色一一对应 */
+  for(let j = 0; j < S; j++){ mctx.fillStyle = palCss[j]; mctx.fillRect(j * cell, 0, cell, 5); }
+  for(let i = 0; i < S; i++){ mctx.fillStyle = palCss[i]; mctx.fillRect(0, i * cell, 5, cell); }
+}
+function buildLegend(counts){
+  $('legend').innerHTML = Array.from({length: P.S}, (_, s) =>
+    `<span title="种${s + 1}"><i style="background:${palCss[s]}"></i>${SP_NAMES[s] || '种' + (s + 1)}${counts ? ' ' + Math.round(counts[s] / active * 100) + '%' : ''}</span>`).join('');
+}
+/* 矩阵交互：拖拽/右键/滚轮 */
+let medit = null;
+const tip = $('tip');
+mcan.addEventListener('contextmenu', e => e.preventDefault());
+mcan.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const r = mcan.getBoundingClientRect();
+  const cell = r.width / P.S;
+  const j = clamp(((e.clientX - r.left) / cell) | 0, 0, P.S - 1);
+  const i = clamp(((e.clientY - r.top) / cell) | 0, 0, P.S - 1);
+  if(e.button === 2){ mat[i * MAXS + j] = 0; drawMatrix(); return; }
+  if(mEdit){   /* P15 编辑矩阵模式：点格子循环 0 → -1 → +1 → 0 */
+    const cur = mat[i * MAXS + j];
+    mat[i * MAXS + j] = cur > 0.001 ? 0 : (cur < -0.001 ? 1 : -1);
+    drawMatrix();
+    return;
+  }
+  medit = { i, j, y0: e.clientY, v0: mat[i * MAXS + j], cell };
+  mcan.setPointerCapture(e.pointerId);
+});
+mcan.addEventListener('pointermove', e => {
+  const r = mcan.getBoundingClientRect();
+  const cell = r.width / P.S;
+  const j = clamp(((e.clientX - r.left) / cell) | 0, 0, P.S - 1);
+  const i = clamp(((e.clientY - r.top) / cell) | 0, 0, P.S - 1);
+  if(medit){
+    mat[medit.i * MAXS + medit.j] = clamp(medit.v0 + (medit.y0 - e.clientY) / medit.cell, -1, 1);
+    drawMatrix();
+  }
+  tip.style.display = 'block';
+  tip.style.left = (e.clientX + 14) + 'px';
+  tip.style.top = (e.clientY - 8) + 'px';
+  tip.innerHTML = `${spName(i)} ← ${spName(j)} : <b style="color:${mat[i*MAXS+j] >= 0 ? '#50fa7e' : '#ff5b5b'}">${mat[i * MAXS + j].toFixed(2)}</b>`;
+});
+mcan.addEventListener('pointerup', () => medit = null);
+mcan.addEventListener('pointerleave', () => { if(!medit) tip.style.display = 'none'; });
+mcan.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = mcan.getBoundingClientRect();
+  const cell = r.width / P.S;
+  const j = clamp(((e.clientX - r.left) / cell) | 0, 0, P.S - 1);
+  const i = clamp(((e.clientY - r.top) / cell) | 0, 0, P.S - 1);
+  mat[i * MAXS + j] = clamp(mat[i * MAXS + j] + (e.deltaY < 0 ? 0.05 : -0.05), -1, 1);
+  drawMatrix();
+}, { passive: false });
+
+/* ---------- P15 编辑矩阵模式 + 我的预设 ---------- */
+let mEdit = false;
+function loadCustoms(){
+  try{ const a = JSON.parse(localStorage.getItem('weichen.custom.v1') || '[]'); if(Array.isArray(a)) return a; }catch(_){}
+  return [];
+}
+function saveCustoms(a){ try{ localStorage.setItem('weichen.custom.v1', JSON.stringify(a)); }catch(_){} }
+function rebuildPresetOptions(){
+  const sel = $('preset');
+  [...sel.querySelectorAll('option[value^="custom:"]')].forEach(o => o.remove());
+  loadCustoms().forEach((c, i) => {
+    const o = document.createElement('option');
+    o.value = 'custom:' + i;
+    o.textContent = '⭐ ' + (c.name || ('我的预设' + (i + 1)));
+    sel.appendChild(o);
+  });
+}
+function applyCustomPreset(idx){
+  const c = loadCustoms()[idx];
+  if(!c || !Array.isArray(c.m) || c.m.length !== (clamp(c.S | 0, 2, MAXS)) * (clamp(c.S | 0, 2, MAXS))){
+    toast('该预设已损坏，无法载入'); return;
+  }
+  const ns = clamp(c.S | 0, 2, MAXS);
+  for(let i = 0; i < MAXS; i++) for(let j = 0; j < MAXS; j++)
+    mat[i * MAXS + j] = (i < ns && j < ns) ? clamp(+c.m[i * ns + j] || 0, -1, 1) : 0;
+  if(P.S !== ns){
+    P.S = ns;
+    for(let i = 0; i < active; i++) if(spc[i] >= ns) spc[i] = (Math.random() * ns) | 0;
+    $('oS').textContent = ns;
+  }
+  $('seedTxt').textContent = P.seed;
+  drawMatrix(); buildLegend();
+  toast('已载入「' + (c.name || '我的预设') + '」的矩阵（种子与参数不变）');
+}
+$('bEditM').addEventListener('click', () => {
+  mEdit = !mEdit;
+  $('bEditM').classList.toggle('on', mEdit);
+  $('editNote').hidden = !mEdit;
+  mcan.classList.toggle('editing', mEdit);
+  toast(mEdit ? '编辑矩阵：点格子循环 -1 → 0 → +1' : '编辑矩阵已关闭');
+});
+$('bSaveCustom').addEventListener('click', () => {
+  const list = loadCustoms();
+  const m = [];
+  for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+    m.push(Math.round(mat[i * MAXS + j] * 1000) / 1000);
+  const name = '我的预设' + (list.length + 1);
+  list.push({ name, S: P.S, m, t: Date.now() });
+  if(list.length > 6) list.shift();
+  saveCustoms(list);
+  rebuildPresetOptions();
+  $('preset').value = 'custom:' + (list.length - 1);
+  toast('已存「' + name + '」（' + list.length + '/6）——预设下拉里选它即可取回');
+});
+
+/* ---------- 种群面积图 + 生态事件 ---------- */
+const ccan = $('chart'), cctx = ccan.getContext('2d');
+const samples = [];               // 每项 Float32Array(MAXS) 比例
+const MAXH = 240;
+const prevCounts = new Int32Array(MAXS);
+const announced = new Uint8Array(MAXS);   // 0 正常 1 已灭绝
+function chartTick(){
+  const counts = new Int32Array(MAXS);
+  for(let i = 0; i < active; i++) counts[spc[i]]++;
+  const snap = new Float32Array(MAXS);
+  for(let s = 0; s < P.S; s++) snap[s] = counts[s] / active;
+  samples.push(snap);
+  if(samples.length > MAXH) samples.shift();
+
+  /* 事件检测 */
+  const evbox = $('events');
+  for(let s = 0; s < P.S; s++){
+    const was = prevCounts[s], now = counts[s];
+    if(announced[s] === 0 && was > active * 0.02 && now === 0){
+      announced[s] = 1; logEvent(`${SP_NAMES[s] || '种' + (s + 1)}族灭绝了`, s);
+    }else if(announced[s] === 1 && now > active * 0.02){
+      announced[s] = 0; logEvent(`${SP_NAMES[s] || '种' + (s + 1)}族重新崛起`, s);
+    }
+  }
+  prevCounts.set(counts);
+  buildLegend(counts);   /* 图例带实时占比 */
+
+  /* 状态条：主导物种（暂停时如实标注）——先于绘图，确保每次都刷新 */
+  let dom = 0;
+  for(let s = 1; s < P.S; s++) if(counts[s] > counts[dom]) dom = s;
+  const share = (counts[dom] / active * 100).toFixed(0);
+  $('status').innerHTML =
+    (paused ? '<b>已暂停</b> · ' : `<b>${fpsTxt}</b> FPS · `) +
+    `粒子 <b>${active}</b> · 物种 <b>${P.S}</b> · ` +
+    `<span class="sw" style="background:${palCss[dom]}"></span>主导 ${spName(dom)} <b>${share}%</b>`;
+
+  /* 绘图 */
+  if(replaying) return;   /* P15 回放中：数据照常积累，画面让位给历史快照 */
+  renderChart(samples, P.S);
+}
+/* P15 抽出绘图：src 为比例样本序列（实时 samples 或回放点的 ratios），sCount 为物种数 */
+function renderChart(src, sCount){
+  const w = ccan.width, h = ccan.height;
+  cctx.clearRect(0, 0, w, h);
+  cctx.strokeStyle = 'rgba(130,170,255,.12)';
+  cctx.beginPath(); cctx.moveTo(0, h - .5); cctx.lineTo(w, h - .5); cctx.stroke();
+  const n = src.length;
+  if(n < 2) return;
+  const xw = Math.max(2, n);          // 样本少时也撑满整个宽度
+  for(let s = sCount - 1; s >= 0; s--){
+    cctx.beginPath();
+    let acc = 0;
+    for(let k = 0; k < n; k++){
+      acc += src[k][s];
+      const x = k / (xw - 1) * w, y = h - acc * h;
+      k === 0 ? cctx.moveTo(x, y) : cctx.lineTo(x, y);
+    }
+    for(let k = n - 1; k >= 0; k--){
+      let below = 0;
+      for(let b = 0; b < s; b++) below += src[k][b];
+      cctx.lineTo(k / (xw - 1) * w, h - below * h);
+    }
+    cctx.closePath();
+    cctx.fillStyle = palCss[s]; cctx.globalAlpha = 0.55 + 0.45 * (s === 0 ? 1 : 0);
+    cctx.globalAlpha = 0.8;
+    cctx.fill();
+  }
+  cctx.globalAlpha = 1;
+}
+function logEvent(text, s){
+  const time = new Date().toLocaleTimeString('zh-CN', {hour12:false});
+  eventLog.push({ text, s, time });          /* P15：事件日志，供回放轴取当时的事件流 */
+  if(eventLog.length > 50) eventLog.shift();
+  if(replaying) return;                      /* 回放中事件流由 renderEventsUpTo 接管 */
+  const box = $('events');
+  const div = document.createElement('div');
+  div.className = 'ev';
+  div.innerHTML = `<span class="dot" style="background:${palCss[s]}"></span><span>${text} · ${time}</span>`;
+  box.prepend(div);
+  while(box.children.length > 4) box.removeChild(box.lastChild);
+}
+
+/* ---------- P15 演替回放轴 ----------
+ * 演替运行时每 5 秒自动存一个快照点：只存种子 + 矩阵 + 面积数据（不存粒子位置），最多 24 点。
+ * 拖动底部时间轴回到任意快照点查看当时的面积图与事件流；松开滑杆回到最新点。
+ * 回放只重画图表与事件流，绝不改动当前演替状态（samples/eventLog 照常积累）。 */
+const REPLAY_MS = 5000, REPLAY_MAX = 24;
+let replayPts = [], lastReplayCap = 0, replaying = false, replayIdx = -1;
+const eventLog = [];
+function captureReplayPoint(){
+  const m = [];
+  for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+    m.push(Math.round(mat[i * MAXS + j] * 1000) / 1000);
+  replayPts.push({
+    w: Date.now(), seed: P.seed, S: P.S, m,
+    ratios: samples.map(a => Array.from(a)),   /* 面积数据深拷贝，与实时演化脱钩 */
+    ev: eventLog.length,
+  });
+  if(replayPts.length > REPLAY_MAX) replayPts.shift();
+  lastReplayCap = performance.now();
+  syncReplayUI();
+}
+function maybeCaptureReplay(now){
+  if(paused || replaying) return;
+  if(lastReplayCap === 0){ lastReplayCap = now; return; }
+  if(now - lastReplayCap >= REPLAY_MS) captureReplayPoint();
+}
+function replayStamp(p){
+  const d = new Date(p.w);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+}
+function syncReplayUI(){
+  const has = replayPts.length >= 2;
+  $('replayHead').style.display = has ? 'flex' : 'none';
+  $('rReplay').style.display = has ? 'block' : 'none';
+  if(has){
+    const r = $('rReplay');
+    r.max = String(replayPts.length - 1);
+    if(!replaying) r.value = r.max;
+  }
+  $('oReplay').textContent = replaying ? '回放中 · ' + replayStamp(replayPts[replayIdx]) + ' · 种子 ' + replayPts[replayIdx].seed : '实时';
+}
+function scrubReplay(idx){
+  const p = replayPts[idx];
+  if(!p) return;
+  replaying = true; replayIdx = idx;
+  renderChart(p.ratios, p.S);
+  renderEventsUpTo(p.ev);
+  syncReplayUI();
+}
+function endReplay(){
+  if(!replaying) return;
+  replaying = false; replayIdx = -1;
+  renderChart(samples, P.S);
+  renderEventsUpTo(eventLog.length);
+  syncReplayUI();
+}
+function renderEventsUpTo(count){
+  const box = $('events');
+  box.innerHTML = '';
+  const tail = eventLog.slice(0, count).slice(-4);
+  for(let k = tail.length - 1; k >= 0; k--){
+    const e = tail[k];
+    const div = document.createElement('div');
+    div.className = 'ev';
+    div.innerHTML = `<span class="dot" style="background:${palCss[e.s]}"></span><span>${e.text} · ${e.time}</span>`;
+    box.append(div);
+  }
+}
+$('rReplay').addEventListener('input', e => scrubReplay(parseInt(e.target.value, 10)));
+$('rReplay').addEventListener('change', endReplay);   /* 松开滑杆回到最新点 */
+
+/* ---------- 指针力场 ---------- */
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+  ptr.active = true;
+  ptr.swirl = e.shiftKey && e.button === 0;              /* Shift+左键 = 旋涡 */
+  ptr.attract = !(e.button === 2) && !ptr.swirl;
+  updPointer(e);
+  const ring = $('fring'), r = canvas.getBoundingClientRect();
+  const d = Math.round(0.36 * r.height);              // 力场半径 ×2（mR=0.18）
+  ring.style.width = ring.style.height = d + 'px';
+  ring.classList.toggle('repulse', !ptr.attract && !ptr.swirl);
+  ring.classList.toggle('swirl', ptr.swirl);
+  ring.style.display = 'block';
+  updRing(e);
+});
+canvas.addEventListener('pointermove', e => { updPointer(e); if(ptr.active) updRing(e); });
+const hideRing = () => { ptr.active = false; ptr.swirl = false; $('fring').style.display = 'none'; };
+canvas.addEventListener('pointerup', hideRing);
+canvas.addEventListener('pointercancel', hideRing);
+canvas.addEventListener('pointerleave', hideRing);
+function updPointer(e){
+  const r = canvas.getBoundingClientRect();
+  ptr.x = (e.clientX - r.left) / r.height;   // 世界高度=1
+  ptr.y = (e.clientY - r.top) / r.height;
+}
+function updRing(e){
+  const ring = $('fring');
+  ring.style.left = e.clientX + 'px';
+  ring.style.top = e.clientY + 'px';
+}
+
+/* ---------- UI 绑定 ---------- */
+function bindRange(id, out, key, fmt){
+  const el = $(id), o = $(out);
+  el.addEventListener('input', () => {
+    P[key] = parseFloat(el.value);
+    o.textContent = fmt(P[key]);
+  });
+}
+bindRange('rSpeed', 'oSpeed', 'speed', v => v.toFixed(1) + '×');
+bindRange('rForce', 'oForce', 'force', v => v.toFixed(1));
+bindRange('rFric', 'oFric', 'friction', v => v.toFixed(1));
+bindRange('rRm', 'oRm', 'rMax', v => v.toFixed(3));
+bindRange('rTrail', 'oTrail', 'trails', v => Math.round(v * 100) + '%');
+bindRange('rSize', 'oSize', 'psize', v => v.toFixed(1));
+bindRange('rEvoR', 'oEvoR', 'evoRate', v => v.toFixed(1) + '×');
+
+$('rN').addEventListener('input', () => {
+  setActive(parseInt($('rN').value, 10));
+  $('oN').textContent = active;
+});
+$('rS').addEventListener('input', () => {
+  const ns = parseInt($('rS').value, 10);
+  const old = P.S;
+  const r = mulberry32((Math.random() * 1e9) | 0);
+  for(let i = 0; i < MAXS; i++) for(let j = 0; j < MAXS; j++){
+    if((i < ns && j < ns) && !(i < old && j < old))
+      mat[i * MAXS + j] = r() * 2 - 1;          // 新增行列随机
+  }
+  P.S = ns;
+  for(let i = 0; i < active; i++) if(spc[i] >= ns) spc[i] = (Math.random() * ns) | 0;
+  $('oS').textContent = ns;
+  drawMatrix();
+  buildLegend();
+});
+$('evo').addEventListener('change', () => P.evo = $('evo').checked);
+$('preset').addEventListener('change', () => {
+  const v = $('preset').value;
+  if(v.indexOf('custom:') === 0){ applyCustomPreset(parseInt(v.slice(7), 10)); return; }  /* P15 我的预设 */
+  applyPreset(v);
+});
+$('bSeed').addEventListener('click', () => {
+  applyPreset(curPreset, (Math.random() * 1e9) | 0);
+  toast('新种子 ' + P.seed + ' · 新世界已生成');
+});
+$('bDaily').addEventListener('click', () => {
+  const d = todayStr();
+  applyDaily(d);
+  $('preset').value = 'chaos';
+  initParticles();
+  syncUI();
+  toast('今日世界 ' + d + ' · 种子 ' + P.seed);
+});
+
+/* ---------- 今日世界链接 ---------- */
+function dailyLinkURL(dateStr){
+  return location.href.split('#')[0].split('?')[0] + '?daily=' + dateStr;
+}
+$('bDailyLink').addEventListener('click', () => {
+  const d = todayStr();
+  const url = dailyLinkURL(d);
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(url).then(
+      () => toast('已复制今日世界链接'),
+      () => prompt('复制下面的今日世界链接：', url));
+  else
+    prompt('复制下面的今日世界链接：', url);
+});
+
+/* ---------- 演替快照（localStorage：种子+矩阵+参数+时间，最多 12 条） ---------- */
+const SNAP_KEY = 'weichen.snapshots.v1';
+function loadSnaps(){ try{ return JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); }catch(_){ return []; } }
+function saveSnaps(s){ try{ localStorage.setItem(SNAP_KEY, JSON.stringify(s)); }catch(_){} }
+function renderSnaps(){
+  const box = $('snaps'), snaps = loadSnaps();
+  box.innerHTML = '';
+  snaps.forEach((sn, idx) => {
+    const chip = document.createElement('button');
+    chip.className = 'btn';
+    chip.title = '恢复这条快照的规则世界（' + new Date(sn.t).toLocaleString() + '）';
+    chip.textContent = '🎞 ' + sn.name;
+    chip.addEventListener('click', () => {
+      try{
+        decodeState(sn.code);
+        initParticles();
+        syncUI(); drawMatrix(); buildLegend();
+        toast('已恢复快照「' + sn.name + '」');
+      }catch(e){ toast('该快照已损坏，无法载入'); }
+    });
+    const del = document.createElement('button');
+    del.className = 'btn';
+    del.title = '删除该快照';
+    del.textContent = '✕';
+    del.addEventListener('click', () => { const s = loadSnaps(); s.splice(idx, 1); saveSnaps(s); renderSnaps(); });
+    box.append(chip, del);
+  });
+  box.style.display = snaps.length ? 'flex' : 'none';
+}
+$('bSnap').addEventListener('click', () => {
+  const snaps = loadSnaps();
+  const d = new Date();
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const name = curPreset + '·' + P.seed + '·' + hm;
+  snaps.unshift({ name, code: encodeState(), t: Date.now() });
+  if(snaps.length > 12) snaps.length = 12;
+  saveSnaps(snaps); renderSnaps();
+  toast('已存演替快照「' + name + '」（' + snaps.length + '/12）');
+});
+
+/* ---------- 世界收藏夹（localStorage） ---------- */
+function loadFavs(){ try{ return JSON.parse(localStorage.getItem('dl_favs') || '[]'); }catch(_){ return []; } }
+function saveFavs(f){ try{ localStorage.setItem('dl_favs', JSON.stringify(f)); }catch(_){} }
+function renderFavs(){
+  const box = $('favs'), favs = loadFavs();
+  box.innerHTML = '';
+  favs.forEach((f, idx) => {
+    const chip = document.createElement('button');
+    chip.className = 'btn';
+    chip.title = '载入收藏的世界（规则一致，微尘重撒）：' + f.name;
+    chip.textContent = '★ ' + f.name;
+    chip.addEventListener('click', () => {
+      try{
+        decodeState(f.code);
+        initParticles();
+        syncUI(); drawMatrix(); buildLegend();
+        toast('已载入收藏「' + f.name + '」');
+      }catch(e){ toast('该收藏已损坏，无法载入'); }
+    });
+    const del = document.createElement('button');
+    del.className = 'btn';
+    del.title = '删除该收藏';
+    del.textContent = '✕';
+    del.addEventListener('click', () => {
+      const fl = loadFavs(); fl.splice(idx, 1); saveFavs(fl); renderFavs();
+    });
+    box.append(chip, del);
+  });
+  box.style.display = favs.length ? 'flex' : 'none';
+}
+$('bFav').addEventListener('click', () => {
+  const favs = loadFavs();
+  const name = curPreset + '·' + P.seed;
+  favs.push({ name, code: encodeState() });
+  if(favs.length > 8) favs.shift();
+  saveFavs(favs); renderFavs();
+  toast('已收藏当前世界规则「' + name + '」');
+});
+$('bReset').addEventListener('click', () => { initParticles(); toast('粒子已重撒（矩阵保留）'); });
+
+let paused = false;
+function setPaused(v){
+  paused = v;
+  $('bPause').textContent = paused ? '▶ 继续' : '⏸ 暂停';
+  $('bPause').classList.toggle('on', paused);
+}
+$('bPause').addEventListener('click', () => setPaused(!paused));
+$('bStep').addEventListener('click', () => { setPaused(true); step(1 / 60); buildVerts(); draw(); });
+$('bPanel').addEventListener('click', () => $('panel').classList.toggle('hidden'));
+$('bHelp').addEventListener('click', () => $('help').classList.add('open'));
+function markSeen(){ try{ localStorage.setItem('dl_seen', '1'); }catch(_){} }
+$('bCloseHelp').addEventListener('click', () => { markSeen(); $('help').classList.remove('open'); });
+$('help').addEventListener('click', e => { if(e.target === $('help')){ markSeen(); $('help').classList.remove('open'); } });
+
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if(tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if(e.code === 'Space'){
+    if(tag === 'BUTTON') e.target.blur();   // 避免按钮空格再触发一次
+    e.preventDefault(); setPaused(!paused);
+  }
+  else if(e.key === 'h' || e.key === 'H') $('help').classList.toggle('open');
+  else if(e.key === 's' || e.key === 'S') screenshot();
+  else if(e.key === 'r' || e.key === 'R') toggleRecord();
+});
+
+/* ---------- 截图 / 录制 / 矩阵工具 ---------- */
+function screenshot(){
+  canvas.toBlob(b => {
+    if(!b){ toast('截图失败'); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = `weichen-${Date.now()}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+}
+$('bShot').addEventListener('click', screenshot);
+
+let recorder = null, recChunks = [];
+function setRecUI(on){
+  $('bRec').classList.toggle('rec-on', on);
+  $('bRec').textContent = on ? '⏹ 结束录制' : '⏺ 录制';
+}
+function toggleRecord(){
+  if(recorder){
+    if(recorder.state !== 'inactive'){ try{ recorder.stop(); }catch(_){ /* 重复停止不致命 */ } }
+    return;
+  }
+  try{
+    const stream = canvas.captureStream(60);
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+      .find(m => MediaRecorder.isTypeSupported(m));
+    recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined);
+    recChunks = [];
+    recorder.ondataavailable = e => { if(e.data.size) recChunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(recChunks, { type: 'video/webm' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `weichen-${Date.now()}.webm`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      recorder = null;
+      setRecUI(false);
+      toast('视频已导出（.webm）');
+    };
+    recorder.start();
+    setRecUI(true);
+    toast('录制中——再次点击结束');
+  }catch(e){
+    recorder = null; setRecUI(false);
+    toast('当前浏览器不支持录制：' + (e.message || e));
+  }
+}
+$('bRec').addEventListener('click', toggleRecord);
+
+$('bSym').addEventListener('click', () => {
+  for(let i = 0; i < P.S; i++) for(let j = 0; j < i; j++){
+    const v = (mat[i * MAXS + j] + mat[j * MAXS + i]) / 2;
+    mat[i * MAXS + j] = mat[j * MAXS + i] = v;
+  }
+  drawMatrix();
+  toast('矩阵已对称化——相互作用满足牛顿第三定律');
+});
+$('bZero').addEventListener('click', () => {
+  for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++) mat[i * MAXS + j] = 0;
+  drawMatrix();
+  toast('相互作用已归零——世界正在热寂为一片静止星尘');
+});
+
+function encodeState(){
+  const q = [];
+  for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+    q.push(Math.round((mat[i * MAXS + j] + 1) * 127.5));
+  return btoa(JSON.stringify({
+    v: 1, S: P.S, n: P.n, f: P.force, fr: P.friction, rm: P.rMax,
+    tr: P.trails, ps: P.psize, ev: P.evo ? 1 : 0, er: P.evoRate, sd: P.seed, m: q
+  }));
+}
+function decodeState(code){
+  const o = JSON.parse(atob(code));
+  P.S = clamp(o.S | 0, 2, MAXS); P.n = clamp(o.n | 0, 1000, MAXN);
+  P.force = clamp(+o.f || 1.2, 0.2, 3); P.friction = clamp(+o.fr || 8, 2, 18);
+  P.rMax = clamp(+o.rm || 0.06, 0.025, 0.12); P.trails = clamp(+o.tr || 0, 0, 0.95);
+  P.psize = clamp(+o.ps || 3, 1.5, 6); P.evo = !!o.ev; P.evoRate = clamp(+o.er || 1, 0.5, 5); P.seed = o.sd | 0;
+  if(Array.isArray(o.m) && o.m.length === P.S * P.S)
+    for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+      mat[i * MAXS + j] = clamp(o.m[i * P.S + j] / 127.5 - 1, -1, 1);
+  else applyPreset('chaos', P.seed);
+}
+$('bShare').addEventListener('click', () => {
+  const url = location.href.split('#')[0] + '#' + encodeState();
+  const done = () => toast('链接已复制——它携带着这个世界的全部基因');
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(url).then(done, () => fallbackCopy(url, done));
+  else fallbackCopy(url, done);
+});
+function fallbackCopy(url, done){
+  const ta = document.createElement('textarea');
+  ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(_){ prompt('复制下面的分享链接：', url); }
+  document.body.removeChild(ta);
+}
+let toastTimer = 0;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- 尺寸 ---------- */
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth, h = window.innerHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  world.W = w / h; world.H = 1;
+  if(gl) gl.viewport(0, 0, canvas.width, canvas.height);
+  if(gl){ buildVerts(); draw(); }
+}
+window.addEventListener('resize', resize);
+
+/* ---------- 主循环 ---------- */
+let fpsTxt = '--', fpsFrames = 0, fpsLast = performance.now(), lastChart = 0, lowStreak = 0, workMs = 0;
+let last = performance.now(), acc = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now;
+  if(dt > 0.25) dt = 0.25;
+  fpsFrames++;
+  const tw0 = performance.now();
+  if(!paused){
+    acc += dt;
+    const stepDt = (1 / 60) * P.speed;
+    let n = 0;
+    while(acc >= stepDt && n < 4){ step(stepDt); acc -= stepDt; n++; }
+    if(n === 4) acc = 0;
+    buildVerts();
+    draw();
+  }
+  workMs += performance.now() - tw0;
+  if(now - fpsLast > 500){
+    fpsTxt = Math.round(fpsFrames * 1000 / (now - fpsLast));
+    /* 自动护航：仅当帧率低且低帧率确实来自模拟计算（而非标签页被节流/遮挡）时，
+       才温和缩减粒子数。workRatio = 计算耗时 / 墙钟时间 */
+    const workRatio = workMs / (now - fpsLast);
+    if(!paused && fpsTxt < 30 && active > 2500 && workRatio > 0.5){
+      if(++lowStreak >= 6){
+        setActive(Math.max(2500, (active * 0.85) | 0));
+        $('rN').value = active; $('oN').textContent = active;
+        lowStreak = 0;
+        toast('为保持流畅，粒子数已自动调至 ' + active);
+      }
+    }else lowStreak = 0;
+    fpsFrames = 0; fpsLast = now; workMs = 0;
+  }
+  if(now - lastChart > 250){ chartTick(); lastChart = now; }
+  maybeCaptureReplay(now);   /* P15：演替运行中每 5 秒存一个回放快照点 */
+}
+
+/* ---------- 启动 ---------- */
+function syncUI(){
+  $('rN').value = P.n; $('oN').textContent = P.n;
+  $('rS').value = P.S; $('oS').textContent = P.S;
+  $('rSpeed').value = P.speed; $('oSpeed').textContent = P.speed.toFixed(1) + '×';
+  $('rForce').value = P.force; $('oForce').textContent = P.force.toFixed(1);
+  $('rFric').value = P.friction; $('oFric').textContent = P.friction.toFixed(1);
+  $('rRm').value = P.rMax; $('oRm').textContent = P.rMax.toFixed(3);
+  $('rTrail').value = P.trails; $('oTrail').textContent = Math.round(P.trails * 100) + '%';
+  $('rSize').value = P.psize; $('oSize').textContent = P.psize.toFixed(1);
+  $('rEvoR').value = P.evoRate; $('oEvoR').textContent = P.evoRate.toFixed(1) + '×';
+  $('evo').checked = P.evo;
+  $('seedTxt').textContent = P.seed;
+}
+function boot(){
+  if(!gl) return;
+  /* URL 基因解码 */
+  let shared = false;
+  if(location.hash.length > 2){
+    try{ decodeState(location.hash.slice(1)); shared = true; }catch(_){ /* 忽略坏链接 */ }
+  }
+  /* ?daily=YYYY-MM-DD —— 每日世界深链：同一天全站同一个宇宙 */
+  const dParam = new URLSearchParams(location.search).get('daily');
+  if (dParam && /^\d{4}-\d{2}-\d{2}$/.test(dParam)){
+    applyDaily(dParam);
+    $('preset').value = 'chaos';
+    shared = true;
+    toast('已载入 ' + dParam + ' 的每日世界');
+  }
+  if(!shared) applyPreset('chaos', P.seed);
+  try{
+    initGL();
+  }catch(e){
+    const f = $('fail');
+    f.innerHTML = '初始化 WebGL2 失败：' + (e.message || e) + '<br>请换用较新的 Chrome / Edge / Firefox 打开。';
+    f.style.display = 'grid';
+    return;
+  }
+  resize();
+  initParticles();      // 撒下初始微尘（依赖 resize 后的世界宽高比）
+  /* ?t=秒 —— 预演参数：打开时先静默推进指定秒数，直接呈现成形的世界 */
+  const tPre = parseFloat(new URLSearchParams(location.search).get('t') || '0');
+  if(tPre > 0){
+    $('status').textContent = '正在预演 ' + tPre + ' 秒的历史，请稍候…';
+    const n = Math.min(3600, Math.round(tPre * 60));
+    for(let k = 0; k < n; k++) step(1 / 60);
+    buildVerts(); draw();
+  }
+  syncUI();
+  drawMatrix();
+  buildLegend();
+  renderFavs();
+  renderSnaps();
+  rebuildPresetOptions();   /* P15：把已存的「我的预设」挂回下拉 */
+  if(window.innerWidth < 760) $('panel').classList.add('hidden');   /* 小屏默认收起面板 */
+  if(shared) toast('已载入分享的世界');
+  /* 帮助只在对新访客自动弹出：看过一次、或带着预演/分享参数直达时不再打扰 */
+  let seen = null;
+  try{ seen = localStorage.getItem('dl_seen'); }catch(_){}
+  if(!seen && !location.search.includes('t=') && location.hash.length < 3)
+    $('help').classList.add('open');
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+}
+/* ---------- 自检模式：?selftest ---------- */
+function runSelfTest(){
+  const results = [];
+  const assert = (c, msg) => { if(!c) throw new Error(msg || '断言失败'); };
+  const t = (name, fn) => {
+    try{ fn(); results.push(['PASS', name]); }
+    catch(e){ results.push(['FAIL', name + ' — ' + (e.message || e)]); }
+  };
+  const snap = encodeState();
+  const wasPaused = paused;
+  setPaused(true);
+  try{
+    t('演替转换：采纳接触最多的异族', () => {
+      const i = 0; spc[i] = 0; age[i] = 0; life[i] = 100;
+      for(let s = 0; s < MAXS; s++) touch[i * MAXS + s] = 0;
+      touch[i * MAXS + 2] = 500; touch[i * MAXS + 3] = 100;
+      convert(i);
+      assert(spc[i] === 2, '应转为种2，得到种' + (spc[i] + 1));
+    });
+    t('分享编码往返（8-bit 量化容差）', () => {
+      const code = encodeState();
+      const sc = [P.S, P.n, P.seed, P.force, P.evoRate, +P.evo];
+      const m0 = [];
+      for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++) m0.push(mat[i * MAXS + j]);
+      decodeState(code);
+      assert(P.S === sc[0] && P.n === sc[1] && P.seed === sc[2] && P.force === sc[3] && P.evoRate === sc[4] && P.evo === !!sc[5], '标量参数未还原');
+      let maxErr = 0;
+      for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+        maxErr = Math.max(maxErr, Math.abs(mat[i * MAXS + j] - m0[i * P.S + j]));
+      assert(maxErr < 0.005, '量化误差 ' + maxErr.toFixed(4));
+    });
+    t('五个预设生成且值域合法', () => {
+      for(const name of ['chaos','cells','chase','chains','nebula']){
+        applyPreset(name, 12345);
+        for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+          assert(mat[i * MAXS + j] >= -1 && mat[i * MAXS + j] <= 1, name + ' 越界');
+      }
+    });
+    t('粒子数热调增减', () => {
+      setActive(1500); assert(active === 1500, '应为1500');
+      setActive(4000); assert(active === 4000, '应为4000');
+    });
+    t('物种数 5→7→5', () => {
+      $('rS').value = 7; $('rS').dispatchEvent(new Event('input'));
+      assert(P.S === 7, 'S 应为 7');
+      $('rS').value = 5; $('rS').dispatchEvent(new Event('input'));
+      assert(P.S === 5, 'S 应为 5');
+    });
+    t('演替速度 ×4 计龄', () => {
+      P.evoRate = 4;
+      const i = 7; age[i] = 0; life[i] = 100; spc[i] = 0;
+      for(let k = 0; k < 60; k++) step(1 / 60);
+      assert(Math.abs(age[i] - 4) < 0.15, 'age=' + age[i].toFixed(2));
+      P.evoRate = 1;
+    });
+    t('矩阵对称化 / 归零', () => {
+      applyPreset('chaos', 999);
+      mat[0 * MAXS + 1] = 0.8; mat[1 * MAXS + 0] = -0.2;
+      $('bSym').click();
+      assert(Math.abs(mat[1] - 0.3) < 1e-6 && Math.abs(mat[8] - 0.3) < 1e-6, '对称值应均为0.3');
+      $('bZero').click();
+      let nz = 0;
+      for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++) if(mat[i * MAXS + j] !== 0) nz++;
+      assert(nz === 0, '残留 ' + nz + ' 格');
+    });
+    t('收藏夹存取与删除', () => {
+      let backup = null, had = false;
+      try{ backup = localStorage.getItem('dl_favs'); had = backup !== null; localStorage.removeItem('dl_favs'); }catch(_){ return; /* 存储不可用则跳过 */ }
+      $('bFav').click();
+      assert(loadFavs().length === 1, '应有1条收藏');
+      const f0 = P.force; P.force = 0.4;
+      $('favs').children[0].click();
+      assert(P.force === f0, 'force 未还原');
+      $('favs').children[1].click();
+      assert(loadFavs().length === 0, '删除失败');
+      try{ if(had) localStorage.setItem('dl_favs', backup); else localStorage.removeItem('dl_favs'); }catch(_){}
+    });
+    t('图例实时占比', () => {
+      chartTick();
+      assert(/\d+%/.test($('legend').textContent), '图例缺占比');
+    });
+    t('零矩阵世界可步进（热寂）', () => {
+      for(let k = 0; k < 30; k++) step(1 / 60);
+    });
+    t('旋涡力场产生一致旋转', () => {
+      for(let i = 0; i < MAXS * MAXS; i++) mat[i] = 0;
+      initParticles();
+      ptr.active = true; ptr.swirl = true; ptr.attract = false;
+      ptr.x = world.W / 2; ptr.y = 0.5;
+      for(let k = 0; k < 60; k++) step(1 / 60);
+      ptr.active = false; ptr.swirl = false;
+      let cross = 0, n = 0;
+      for(let i = 0; i < active; i++){
+        const dx = px[i] - world.W / 2, dy = py[i] - 0.5;
+        if(dx * dx + dy * dy < 0.01){ cross += dx * vy[i] - dy * vx[i]; n++; }
+      }
+      assert(n > 10 && Math.abs(cross) / n > 0.002, 'n=' + n + ' mean=' + (cross / n).toFixed(4));
+    });
+    t('力场近场奇点钳制', () => {
+      for(let i = 0; i < MAXS * MAXS; i++) mat[i] = 0;
+      initParticles();
+      const cx = world.W / 2, cy = 0.5;
+      for(let i = 0; i < active; i++){          /* 300 个粒子贴着光标，其余散开 */
+        if(i < 300){ px[i] = cx + (i % 7) * 0.001; py[i] = cy + ((i / 7) | 0) % 7 * 0.001; }
+        else { px[i] = Math.random() * world.W; py[i] = Math.random(); }
+        vx[i] = vy[i] = 0;
+      }
+      ptr.active = true; ptr.swirl = false; ptr.attract = true;
+      ptr.x = cx; ptr.y = cy;
+      for(let k = 0; k < 30; k++) step(1 / 60);
+      ptr.active = false;
+      let maxSp = 0;
+      for(let i = 0; i < 300; i++) maxSp = Math.max(maxSp, Math.hypot(vx[i], vy[i]));
+      assert(maxSp < 15, '近场速度失控: ' + maxSp.toFixed(1));
+    });
+    t('每日世界：同日期同种子，异日期异种子', () => {
+      const a = dailySeed('2026-11-28'), b = dailySeed('2026-11-28'), c = dailySeed('2026-11-29');
+      assert(a === b && a !== c, 'a=' + a + ' c=' + c);
+    });
+    t('每日世界：矩阵合法且非全零', () => {
+      const snap = P.seed;
+      applyDaily('2026-11-28');
+      let nz = 0;
+      for (let i = 0; i < P.S; i++) for (let j = 0; j < P.S; j++){
+        const v = mat[i * MAXS + j];
+        assert(v >= -1 && v <= 1, '越界 ' + v);
+        if (v !== 0) nz++;
+      }
+      assert(nz > 0, '全零矩阵');
+      applyPreset('chaos', snap);
+    });
+    t('复制今日世界链接：格式正确', () => {
+      const url = dailyLinkURL('2026-11-28');
+      assert(/.+\?daily=\d{4}-\d{2}-\d{2}$/.test(url), '链接格式不对：' + url);
+      assert(dailyLinkURL('2026-11-29') !== url, '不同日期应得到不同链接');
+    });
+    t('演替快照：存取一轮往返', () => {
+      let backup = null, had = false;
+      try{ backup = localStorage.getItem(SNAP_KEY); had = backup !== null; localStorage.removeItem(SNAP_KEY); }catch(_){ return; /* 存储不可用则跳过 */ }
+      const seed0 = P.seed, m0 = [];
+      for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++) m0.push(mat[i * MAXS + j]);
+      $('bSnap').click();
+      const s = loadSnaps();
+      assert(s.length === 1, '应有1条快照');
+      assert(typeof s[0].t === 'number' && Math.abs(s[0].t - Date.now()) < 60000, '快照时间缺失');
+      assert(s[0].code === encodeState(), '快照编码应与当前世界一致');
+      applyPreset('cells', 777);                 /* 打乱当前世界 */
+      $('snaps').children[0].click();            /* 恢复快照 */
+      assert(P.seed === seed0, '种子未还原');
+      let maxErr = 0;
+      for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+        maxErr = Math.max(maxErr, Math.abs(mat[i * MAXS + j] - m0[i * P.S + j]));
+      assert(maxErr < 0.006, '矩阵未还原（量化误差 ' + maxErr.toFixed(4) + '）');
+      $('snaps').children[1].click();            /* 删除快照 */
+      assert(loadSnaps().length === 0, '删除失败');
+      try{ if(had) localStorage.setItem(SNAP_KEY, backup); else localStorage.removeItem(SNAP_KEY); }catch(_){}
+    });
+    t('涌现：细胞团预设产生同种聚集', () => {
+      applyPreset('cells', 20261026);
+      initParticles();
+      for(let k = 0; k < 200; k++) step(1 / 60);      // ~3.3 秒演化
+      const r2 = P.rMax * P.rMax;
+      let same = 0, total = 0;
+      for(let s2 = 0; s2 < 150; s2++){
+        const i = (s2 * 97 + 13) % active;
+        for(let j = 0; j < active; j++){
+          if(j === i) continue;
+          let dx = px[j] - px[i]; dx -= world.W * Math.round(dx / world.W);
+          let dy = py[j] - py[i]; dy -= world.H * Math.round(dy / world.H);
+          if(dx * dx + dy * dy < r2){ total++; if(spc[j] === spc[i]) same++; }
+        }
+      }
+      const ratio = same / Math.max(1, total);
+      assert(ratio > 0.3, '同种邻居占比 ' + ratio.toFixed(2) + '，未显著高于随机基线 0.2');
+    });
+    t('编辑矩阵：点格循环 -1/0/+1，存为我的预设可从下拉取回（上限 6）', () => {
+      let backup = null, had = false;
+      try{ backup = localStorage.getItem('weichen.custom.v1'); had = backup !== null; localStorage.removeItem('weichen.custom.v1'); }catch(_){ return; /* 存储不可用则跳过 */ }
+      rebuildPresetOptions();
+      $('bEditM').click();
+      assert(mEdit === true, '编辑模式未开启');
+      const r = mcan.getBoundingClientRect(), cell = r.width / P.S;
+      const ci = 1, cj = 2;   /* 目标格：行1 列2 */
+      const fire = () => mcan.dispatchEvent(new PointerEvent('pointerdown', {
+        clientX: r.left + cell * (cj + 0.5), clientY: r.top + cell * (ci + 0.5), button: 0, bubbles: true }));
+      mat[ci * MAXS + cj] = 0; drawMatrix();
+      const cellAt = () => mat[ci * MAXS + cj];
+      fire(); assert(cellAt() === -1, '0 点击后应为 -1，得到 ' + cellAt());
+      fire(); assert(cellAt() === 1,  '-1 点击后应为 +1，得到 ' + cellAt());
+      fire(); assert(cellAt() === 0,  '+1 点击后应为 0，得到 ' + cellAt());
+      fire(); assert(cellAt() === -1, '循环回到 -1，得到 ' + cellAt());
+      $('bSaveCustom').click();
+      const list = loadCustoms();
+      assert(list.length === 1, '应有 1 条我的预设');
+      assert(list[0].m.length === P.S * P.S, '矩阵维度不对');
+      for(let k = 0; k < list[0].m.length; k++)
+        assert(list[0].m[k] >= -1 && list[0].m[k] <= 1, '存档矩阵越界');
+      assert($('preset').querySelector('option[value="custom:0"]'), '下拉缺「我的预设」选项');
+      const savedM = list[0].m.slice();
+      applyPreset('cells', 42);                  /* 打乱当前矩阵 */
+      $('preset').value = 'custom:0';
+      $('preset').dispatchEvent(new Event('change'));
+      let maxErr = 0;
+      for(let i = 0; i < P.S; i++) for(let j = 0; j < P.S; j++)
+        maxErr = Math.max(maxErr, Math.abs(mat[i * MAXS + j] - savedM[i * P.S + j]));
+      assert(maxErr < 0.001, '取回矩阵不一致（误差 ' + maxErr + '）');  /* 存档量化 3 位小数，容差 0.0005 + float32 表示误差 */
+      for(let k = 0; k < 6; k++) $('bSaveCustom').click();
+      assert(loadCustoms().length === 6, '应封顶 6 条，得到 ' + loadCustoms().length);
+      $('bEditM').click();
+      assert(mEdit === false, '编辑模式未关闭');
+      try{ if(had) localStorage.setItem('weichen.custom.v1', backup); else localStorage.removeItem('weichen.custom.v1'); }catch(_){}
+      rebuildPresetOptions();
+    });
+    t('演替回放：快照点只含种子+矩阵+面积数据，回放不改实时、松开回最新', () => {
+      chartTick(); chartTick();                  /* 造两个面积样本 */
+      replayPts = []; replaying = false; replayIdx = -1;
+      captureReplayPoint(); captureReplayPoint();
+      assert(replayPts.length === 2, '应有 2 个快照点');
+      const p = replayPts[1];
+      assert(p.m.length === p.S * p.S, '矩阵维度不对');
+      for(const v of p.m) assert(v >= -1 && v <= 1, '矩阵越界 ' + v);
+      assert(Array.isArray(p.ratios) && p.ratios.length === samples.length, '面积数据长度不对');
+      assert(p.ev === eventLog.length, '事件流指针不对');
+      assert(typeof p.seed === 'number' && p.w > 0, '种子/时间缺失');
+      const copy = samples.map(a => Array.from(a));
+      scrubReplay(1);
+      assert(replaying === true, '未进入回放');
+      for(let k = 0; k < samples.length; k++)
+        for(let s = 0; s < P.S; s++)
+          assert(samples[k][s] === copy[k][s], '回放改动了实时样本');
+      assert($('events').children.length <= 4, '回放事件流条数异常');
+      endReplay();
+      assert(replaying === false && $('oReplay').textContent === '实时', '松开未回到最新点');
+      setPaused(false);
+      const before = replayPts.length;
+      lastReplayCap = performance.now() - 4999; maybeCaptureReplay(performance.now());
+      assert(replayPts.length === before, '未满 5 秒不应存点');
+      lastReplayCap = performance.now() - 5001; maybeCaptureReplay(performance.now());
+      assert(replayPts.length === before + 1, '满 5 秒应存点');
+      setPaused(true);
+      replayPts = []; replaying = false; replayIdx = -1; lastReplayCap = 0; syncReplayUI();
+    });
+  }finally{
+    decodeState(snap);
+    initParticles();
+    syncUI(); drawMatrix(); buildLegend(); renderFavs(); renderSnaps();
+    setPaused(wasPaused);
+  }
+  const pass = results.filter(r => r[0] === 'PASS').length;
+  console.log(`[微尘生态·自检] ${pass}/${results.length} 通过`);
+  results.forEach(r => console.log(r[0] === 'PASS' ? ' PASS' : ' FAIL', r[1]));
+  const m = document.createElement('div');
+  m.className = 'modal open';
+  m.innerHTML = `<div class="card">
+    <h2>自检报告 · ${pass}/${results.length} 通过</h2>
+    <ul style="list-style:none;padding:0;margin:10px 0;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:2">
+      ${results.map(r => `<li style="color:${r[0] === 'PASS' ? '#50fa7e' : '#ff5b5b'}">${r[0] === 'PASS' ? '✔' : '✘'} ${r[1]}</li>`).join('')}
+    </ul>
+    <div class="closerow"><button class="btn primary">关闭（现场已自动还原）</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  m.querySelector('.closerow .btn').addEventListener('click', () => m.remove());
+}
+
+buildPalette();   // 调色板须在渲染与图表之前就绪
+boot();
+if(new URLSearchParams(location.search).has('selftest'))
+  setTimeout(runSelfTest, 400);   // 等 ?t 预演（若有）完成后执行
+</script>
+</body>
+</html>

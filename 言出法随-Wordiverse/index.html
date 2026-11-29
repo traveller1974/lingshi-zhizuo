@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>言出法随 · Wordiverse —— 每一句话，都值得一整个宇宙</title>
+<meta name="description" content="输入一句话，它会被铸成一个独一无二的宇宙：恒星、行星、神话与音乐。同一句话，永远得到同一个宇宙。">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='%23d8b478'/><circle cx='78' cy='38' r='7' fill='%237fb8dc'/></svg>">
+</head>
+<body>
+<canvas id="space"></canvas>
+<div id="vignette"></div>
+
+<!-- 顶部品牌 -->
+<header class="brand">
+  <h1>言出法随</h1>
+  <div id="brandSub">每一句话，都值得一整个宇宙</div>
+</header>
+
+<!-- 顶部按钮 -->
+<nav class="topbar">
+  <button class="btn" id="btnMyth">📜 神话</button>
+  <button class="btn" id="btnHistory">🗂 星图集</button>
+  <button class="btn" id="btnMusic">♫ 乐·静</button>
+  <button class="btn" id="btnCard">📸 分享卡</button>
+  <button class="btn" id="btnLink">🔗 链接</button>
+  <button class="btn gold hidden" id="btnEvolve">⏩ 快进亿万年</button>
+</nav>
+
+<!-- 时间控制 -->
+<div class="timehud">
+  <button class="btn icon" id="btnPause" title="暂停 / 继续（空格）">⏸</button>
+  <button class="btn speed-btn" data-speed="0.25">¼×</button>
+  <button class="btn speed-btn active" data-speed="1">1×</button>
+  <button class="btn speed-btn" data-speed="4">4×</button>
+  <button class="btn speed-btn" data-speed="16">16×</button>
+  <span id="yearLabel"></span>
+</div>
+
+<!-- 底部输入条（铸宇宙后出现） -->
+<div id="inputbar">
+  <input id="sentenceInput2" type="text" maxlength="40" placeholder="重写一句话，铸造新的宇宙……">
+  <button class="btn gold" id="castBtn2">铸造</button>
+</div>
+
+<!-- 演化字幕 / 退出 -->
+<div id="evoCaption"></div>
+<button class="btn gold" id="evolveExit">⟲ 退出快进</button>
+
+<!-- 行星 / 恒星图鉴 -->
+<aside id="dossier"></aside>
+
+<!-- 神话 -->
+<div class="modal" id="mythModal">
+  <div class="modal-card">
+    <button class="close" id="mythClose">✕</button>
+    <h2 id="mythTitle"></h2>
+    <div id="mythBody"></div>
+  </div>
+</div>
+
+<!-- 星图集 -->
+<aside id="historyDrawer">
+  <button class="close" id="historyClose">✕</button>
+  <h2>星图集</h2>
+  <p class="dim">你说过的话，和它们各自的宇宙。同一句话，永远会得到同一个宇宙。</p>
+  <div id="historyBody"></div>
+</aside>
+
+<!-- 序幕 -->
+<div id="intro" class="show">
+  <h1>言出法随</h1>
+  <div class="intro-sub">WORDIVERSE</div>
+  <p class="intro-desc">写下任何一句话。它会成为一颗恒星的创世之言——<br>
+    星系、行星、神话与音乐，皆由你的句子铸成。<br>
+    <span class="dim">水与火、花木与风沙……你话里的字，会改变宇宙的模样。</span></p>
+  <div class="intro-input">
+    <input id="sentenceInput" type="text" maxlength="40" placeholder="在此写下创世之言……" autocomplete="off">
+    <button class="btn gold big" id="castBtn">铸 · 宇宙</button>
+  </div>
+  <div id="chipRow" class="chiprow"></div>
+  <p class="hint dim">回车铸造 · 拖拽漫游 · 滚轮缩放 · 点击行星读图鉴 · ← → 换行星 ↑ 看恒星</p>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/rng.js"></script>
+<script src="js/lore.js"></script>
+<script src="js/planets.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

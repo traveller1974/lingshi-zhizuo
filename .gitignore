@@ -1,0 +1,14 @@
+# 本地留档的备份目录，不入库
+*.bak-*/
+
+# 会话记录与本地测试脚本（私密，不发布）
+glm-scorer-session-transcript.jsonl
+glm-scorer-session-transcript-README.md
+glm-scorer-test/
+makefun-token-launch-radar/
+四渡赤水沙盘推演/
+
+# 杂项
+node_modules/
+.DS_Store
+Thumbs.db

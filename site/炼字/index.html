@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f3ecdb">
+<title>炼字 · 汉字合成炼金工坊</title>
+<meta name="description" content="以笔画为薪，两两相合，炼出三百汉字。离线可玩的汉字拆合游戏。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23a63a2b'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23f5efe0' font-family='KaiTi,serif' font-weight='bold'%3E炼%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<noscript>
+  <div style="max-width:640px;margin:80px auto;padding:24px;font-family:KaiTi,serif;font-size:16px;line-height:2;color:#2f2a24;background:#faf5e8;border:1px solid #d8ccb2;border-radius:12px;text-align:center;">
+    《炼字》是一款需要 JavaScript 的离线小游戏。<br>
+    请在浏览器设置中启用 JavaScript 后刷新页面，或换用现代浏览器打开本文件。
+  </div>
+</noscript>
+
+<canvas id="fx"></canvas>
+
+<!-- ═══════════ 顶栏 ═══════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="seal" aria-hidden="true">炼</div>
+    <div class="brand-text">
+      <h1>炼字</h1>
+      <p>合二字 · 生一字 · 汉字合成炼金工坊</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="progress-wrap" title="炼字进度">
+      <div class="progress-bar"><i id="progFill"></i></div>
+      <span id="progText">0 / 255</span>
+    </div>
+    <div class="insight" title="悟性：炼字与答题获得，用于换取提示">悟性 <b id="insightVal">0</b></div>
+    <nav class="topnav">
+      <button class="nav-btn" id="btnCodex" title="字之图鉴">册</button>
+      <button class="nav-btn" id="btnAch" title="成就">勋</button>
+      <button class="nav-btn" id="btnQuiz" title="拆字问答">问</button>
+      <button class="nav-btn" id="btnGraph" title="配方图谱">图</button>
+      <button class="nav-btn" id="btnDaily" title="每日一题">题</button>
+      <button class="nav-btn" id="btnSet" title="设置">设</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ═══════════ 主体 ═══════════ -->
+<main class="layout">
+
+  <!-- 炼字炉 -->
+  <section class="furnace card" aria-label="炼字炉">
+    <div class="combo-badge" id="comboBadge" hidden>
+      <span class="combo-num" id="comboNum">×2</span>
+      <i class="combo-bar" id="comboBar"></i>
+    </div>
+    <h2 class="card-title">炼字炉</h2>
+    <p class="card-sub">点右侧字块装入材料，凑齐两味，起火开炼。</p>
+
+    <div class="slots">
+      <button class="slot" id="slotA" title="点击清空"><span class="slot-hint">材一</span></button>
+      <span class="slots-plus">＋</span>
+      <button class="slot" id="slotB" title="点击清空"><span class="slot-hint">材二</span></button>
+    </div>
+
+    <button class="forge-btn" id="btnForge" disabled>合</button>
+
+    <div class="furnace-msg" id="furnaceMsg">炉火正温，等你下料。</div>
+
+    <div class="hint-row">
+      <button class="hint-btn" id="btnHint1">提示一半 <small>6 悟性</small></button>
+      <button class="hint-btn" id="btnHint2">和盘托出 <small>15 悟性</small></button>
+    </div>
+
+    <div class="daily-strip" id="dailyStrip" hidden></div>
+
+    <div class="recent" id="recentRow">
+      <span class="recent-label">最近炼出：</span><span id="recentList">—</span>
+    </div>
+  </section>
+
+  <!-- 藏字阁 -->
+  <section class="library card" aria-label="藏字阁">
+    <div class="lib-head">
+      <h2 class="card-title">藏字阁 <span class="lib-count" id="libCount"></span></h2>
+      <input id="libSearch" class="lib-search" type="text" placeholder="搜字 / 拼音…" autocomplete="off">
+    </div>
+    <div class="cat-chips" id="catChips"></div>
+    <div class="chip-grid" id="chipGrid"></div>
+    <p class="lib-empty" id="libEmpty" hidden>尚无字入册。先去炉子里炼出第一个字吧。</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span id="statLine">尝试 0 · 失手 0 · 最高连击 0</span>
+  <span>《炼字》v1 · 纯离线单页 · 进度自动存于此浏览器</span>
+</footer>
+
+<!-- ═══════════ 图鉴弹窗 ═══════════ -->
+<div class="mask" id="codexMask" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="字之图鉴">
+    <div class="modal-head">
+      <h3>字之图鉴</h3>
+      <button class="x" data-close="codexMask">✕</button>
+    </div>
+    <div class="codex-groups" id="codexGroups"></div>
+  </div>
+</div>
+
+<!-- ═══════════ 成就弹窗 ═══════════ -->
+<div class="mask" id="achMask" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="炼字功勋">
+    <div class="modal-head">
+      <h3>炼字功勋 <span id="achCount" class="lib-count"></span></h3>
+      <button class="x" data-close="achMask">✕</button>
+    </div>
+    <div class="ach-list" id="achList"></div>
+  </div>
+</div>
+
+<!-- ═══════════ 拆字问答弹窗 ═══════════ -->
+<div class="mask" id="quizMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="拆字问答">
+    <div class="modal-head">
+      <h3 id="quizTitle">拆字问答</h3>
+      <button class="x" data-close="quizMask">✕</button>
+    </div>
+    <div class="quiz-body" id="quizBody"></div>
+  </div>
+</div>
+
+<!-- ═══════════ 每日一题弹窗 ═══════════ -->
+<div class="mask" id="dailyMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="每日一题">
+    <div class="modal-head">
+      <h3 id="dailyTitle">每日一题</h3>
+      <button class="x" data-close="dailyMask">✕</button>
+    </div>
+    <div class="quiz-body" id="dailyBody"></div>
+    <div class="daily-checkin" id="dailyCheckin"></div>
+    <div class="daily-badges" id="dailyBadges"></div>
+  </div>
+</div>
+
+<!-- ═══════════ 配方图谱弹窗 ═══════════ -->
+<div class="mask" id="graphMask" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="配方图谱">
+    <div class="modal-head">
+      <h3>配方图谱 <span id="graphProg" class="lib-count"></span></h3>
+      <button class="x" data-close="graphMask">✕</button>
+    </div>
+    <div class="graph-body">
+      <input id="graphSearch" class="lib-search" type="text" placeholder="搜字 / 拼音…" autocomplete="off">
+      <div class="graph-grid" id="graphGrid"></div>
+      <div class="graph-chain" id="graphChain" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 设置弹窗 ═══════════ -->
+<div class="mask" id="setMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="设置">
+    <div class="modal-head"><h3>设置</h3><button class="x" data-close="setMask">✕</button></div>
+    <div class="set-body">
+      <label class="set-row">
+        <span>音效</span>
+        <input type="checkbox" id="setSound">
+      </label>
+      <div class="set-row">
+        <span>存档备份</span>
+        <button class="mini-btn" id="btnExport">导出进度码</button>
+        <button class="mini-btn" id="btnImport">导入进度码</button>
+      </div>
+      <div class="set-row">
+        <span>重置</span>
+        <button class="mini-btn danger" id="btnReset">散尽功力，从头再炼</button>
+      </div>
+      <p class="set-note">进度保存在浏览器 localStorage，清缓存会丢，可用进度码备份。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 终局弹窗 ═══════════ -->
+<div class="mask" id="endMask" hidden>
+  <div class="modal found-card" role="dialog" aria-modal="true" aria-label="通关庆贺">
+    <div class="found-char-wrap"><span class="found-char">倉</span></div>
+    <div class="found-py">cāng jié</div>
+    <p class="found-story end-story">二百五十五字尽数入册。<br>仓颉造字，天雨粟，鬼夜哭——<br>今日你亦当此四字：<b>六书传人</b>。</p>
+    <button class="modal-close" data-close="endMask">功成身退</button>
+  </div>
+</div>
+
+<!-- ═══════════ 字卡弹窗（新炼出 / 图鉴查看，置于最顶层） ═══════════ -->
+<div class="mask" id="foundMask" hidden>
+  <div class="modal found-card" role="dialog" aria-modal="true" aria-label="字卡">
+    <div class="found-char-wrap">
+      <span class="found-char" id="foundChar">字</span>
+      <span class="stamp" id="foundStamp">新</span>
+    </div>
+    <div class="found-py" id="foundPy"></div>
+    <div class="found-cat" id="foundCat"></div>
+    <p class="found-story" id="foundStory"></p>
+    <div class="found-more" id="foundMore"></div>
+    <div class="found-btns">
+      <button class="modal-ghost" id="foundAgain" hidden>继续炼它</button>
+      <button class="modal-close" id="foundClose">收入图鉴</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
