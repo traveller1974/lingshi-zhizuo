@@ -6,7 +6,39 @@ glm-scorer-session-transcript.jsonl
 glm-scorer-session-transcript-README.md
 glm-scorer-test/
 makefun-token-launch-radar/
-四渡赤水沙盘推演/
+
+# 四渡赤水：只入库运行时文件 + README，原始瓦片/高程/脚本/截图不入库
+四渡赤水沙盘推演/*
+!四渡赤水沙盘推演/index.html
+!四渡赤水沙盘推演/index_3d.html
+!四渡赤水沙盘推演/README.md
+!四渡赤水沙盘推演/data/
+四渡赤水沙盘推演/data/*
+!四渡赤水沙盘推演/data/height_hi.png
+!四渡赤水沙盘推演/data/height_lo.png
+!四渡赤水沙盘推演/data/places3d.json
+!四渡赤水沙盘推演/data/terrain.webp
+!四渡赤水沙盘推演/data/terrain3d_hi.webp
+!四渡赤水沙盘推演/data/terrain3d_lo.webp
+!四渡赤水沙盘推演/data/terrain_manifest.json
+!四渡赤水沙盘推演/data/three.min.js
+!四渡赤水沙盘推演/data/vectors.json
+!四渡赤水沙盘推演/data/vendor-lines-postfx.js
+site/四渡赤水沙盘推演/*
+!site/四渡赤水沙盘推演/index.html
+!site/四渡赤水沙盘推演/index_3d.html
+!site/四渡赤水沙盘推演/data/
+site/四渡赤水沙盘推演/data/*
+!site/四渡赤水沙盘推演/data/height_hi.png
+!site/四渡赤水沙盘推演/data/height_lo.png
+!site/四渡赤水沙盘推演/data/places3d.json
+!site/四渡赤水沙盘推演/data/terrain.webp
+!site/四渡赤水沙盘推演/data/terrain3d_hi.webp
+!site/四渡赤水沙盘推演/data/terrain3d_lo.webp
+!site/四渡赤水沙盘推演/data/terrain_manifest.json
+!site/四渡赤水沙盘推演/data/three.min.js
+!site/四渡赤水沙盘推演/data/vectors.json
+!site/四渡赤水沙盘推演/data/vendor-lines-postfx.js
 
 # 杂项
 node_modules/
